@@ -1,0 +1,774 @@
+// lib/screens/add_new_client_screen.dart - UPDATED WITH ACCOUNT TYPE
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../models/client_lead_model.dart';
+import '../models/relationship_type.dart';
+import '../services/supabase_service.dart';
+import '../config/app_theme.dart';
+import 'email_registration_screen.dart';
+
+/// Add New Client Screen - Step 1 in KYC Journey
+///
+/// UPDATED FEATURES:
+/// - Auto-selects "Self" for new mobile numbers
+/// - Smart filtering of available relationships
+/// - Account Type display as "Trading + DP"
+/// - Enhanced UX with clear visual indicators
+class AddNewClientScreen extends StatefulWidget {
+  const AddNewClientScreen({super.key});
+
+  @override
+  State<AddNewClientScreen> createState() => _AddNewClientScreenState();
+}
+
+class _AddNewClientScreenState extends State<AddNewClientScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _mobileController = TextEditingController();
+  final _supabaseService = SupabaseService();
+
+  RelationshipType? _selectedRelationship;
+  bool _isLoading = false;
+  List<RelationshipType> _existingRelationships = [];
+  List<RelationshipType> _availableRelationships = [];
+  String? _errorMessage;
+  bool _isAutoSelected = false; // Track if relationship was auto-selected
+
+  @override
+  void dispose() {
+    _mobileController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('New Client Registration'),
+        backgroundColor: AppTheme.primaryBlue,
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
+      body: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeaderCard(),
+              const SizedBox(height: 20),
+              // NEW: Account Type Card
+              _buildAccountTypeCard(),
+              const SizedBox(height: 24),
+              _buildMobileInputCard(),
+              const SizedBox(height: 24),
+              if (_existingRelationships.isNotEmpty) ...[
+                _buildExistingRelationshipsCard(),
+                const SizedBox(height: 24),
+              ],
+              // Always show relationship selection card
+              _buildRelationshipSelectionCard(),
+              const SizedBox(height: 24),
+              _buildContinueButton(),
+              const SizedBox(height: 16),
+              _buildHelpCard(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeaderCard() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.person_add,
+                  color: AppTheme.primaryBlue,
+                  size: 24,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'Step 1: Client Information',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Enter mobile number and select relationship type to begin KYC process.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Colors.grey[600],
+                  ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // NEW: Account Type Card
+  Widget _buildAccountTypeCard() {
+    return Card(
+      elevation: 2,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          gradient: LinearGradient(
+            colors: [
+              AppTheme.primaryBlue.withOpacity(0.1),
+              AppTheme.primaryBlue.withOpacity(0.05),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          border: Border.all(
+            color: AppTheme.primaryBlue.withOpacity(0.3),
+            width: 1.5,
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(20.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryBlue,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(
+                      Icons.account_balance,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Account Type',
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.primaryBlue,
+                                  ),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.primaryBlue,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: const Text(
+                                'Trading + DP',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.successGreen.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: AppTheme.successGreen.withOpacity(0.3),
+                                ),
+                              ),
+                              child: Text(
+                                'Default',
+                                style: TextStyle(
+                                  color: AppTheme.successGreen,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.check_circle,
+                    color: AppTheme.successGreen,
+                    size: 24,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.7),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.info_outline,
+                      color: AppTheme.primaryBlue,
+                      size: 16,
+                    ),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'All new client accounts are automatically configured with Trading + Demat services',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMobileInputCard() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Mobile Number',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _mobileController,
+              keyboardType: TextInputType.phone,
+              maxLength: 10,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+              ],
+              decoration: const InputDecoration(
+                labelText: 'Enter 10-digit mobile number',
+                hintText: '9876543210',
+                prefixText: '+91 ',
+                prefixIcon: Icon(Icons.phone_android),
+                counterText: '', // Hide character counter
+              ),
+              validator: _validateMobileNumber,
+              onChanged: (value) => _onMobileNumberChanged(value),
+            ),
+            if (_errorMessage != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _errorMessage!,
+                style: TextStyle(
+                  color: AppTheme.errorRed,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildExistingRelationshipsCard() {
+    return Card(
+      color: Colors.orange.shade50,
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.family_restroom, color: Colors.orange.shade700),
+                const SizedBox(width: 8),
+                Text(
+                  'Existing Relationships',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: Colors.orange.shade700,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'This mobile number already has ${_existingRelationships.length} relationship(s):',
+              style: TextStyle(fontSize: 12, color: Colors.orange.shade700),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: _existingRelationships.map((relationship) {
+                return Chip(
+                  label: Text(
+                    relationship.displayName,
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                  backgroundColor: Colors.orange.shade100,
+                );
+              }).toList(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRelationshipSelectionCard() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'Relationship Type',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+                if (_isAutoSelected) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: AppTheme.successGreen.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      'Auto-selected',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: AppTheme.successGreen,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 8),
+
+            // Show message about auto-selection or filtering
+            if (_mobileController.text.length == 10 &&
+                _isValidMobile(_mobileController.text))
+              _buildSelectionStatusMessage(),
+
+            const SizedBox(height: 16),
+
+            // Show available relationships
+            if (_availableRelationships.isNotEmpty)
+              ..._availableRelationships.map((relationship) {
+                final isSelected = _selectedRelationship == relationship;
+                final isAutoSelectedItem = _isAutoSelected && isSelected;
+
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: RadioListTile<RelationshipType>(
+                    title: Text(
+                      relationship.displayName,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w500,
+                        color:
+                            isAutoSelectedItem ? AppTheme.successGreen : null,
+                      ),
+                    ),
+                    subtitle: Text(
+                      '${relationship.description}${isAutoSelectedItem ? " (Auto-selected for new mobile)" : ""}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isAutoSelectedItem
+                            ? AppTheme.successGreen
+                            : Colors.grey[600],
+                      ),
+                    ),
+                    value: relationship,
+                    groupValue: _selectedRelationship,
+                    onChanged: (value) {
+                      setState(() {
+                        _selectedRelationship = value;
+                        _isAutoSelected =
+                            false; // Clear auto-selection flag when manually changed
+                        _errorMessage = null;
+                      });
+                    },
+                    activeColor: isAutoSelectedItem
+                        ? AppTheme.successGreen
+                        : AppTheme.primaryBlue,
+                    secondary: Icon(
+                      _getRelationshipIcon(relationship),
+                      color: isAutoSelectedItem
+                          ? AppTheme.successGreen
+                          : AppTheme.primaryBlue,
+                    ),
+                  ),
+                );
+              })
+            else if (_mobileController.text.length == 10 && !_isLoading)
+              // No available relationships
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.red.shade200),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.block, color: AppTheme.errorRed, size: 20),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'All relationship types are already used for this mobile number (Maximum 6 relationships reached)',
+                        style: TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w500),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSelectionStatusMessage() {
+    if (_existingRelationships.isEmpty &&
+        _selectedRelationship == RelationshipType.self) {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppTheme.successGreen.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppTheme.successGreen.withOpacity(0.3)),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.auto_awesome, color: AppTheme.successGreen, size: 16),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Text(
+                'New mobile number detected - "Self" automatically selected as primary relationship',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+              ),
+            ),
+          ],
+        ),
+      );
+    } else if (_existingRelationships.isNotEmpty) {
+      final remainingCount = 6 - _existingRelationships.length;
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.blue.shade50,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.blue.shade200),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.filter_list, color: AppTheme.primaryBlue, size: 16),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Showing available relationships for this mobile ($remainingCount remaining out of 6 total)',
+                style:
+                    const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return const SizedBox.shrink();
+  }
+
+  Widget _buildContinueButton() {
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton.icon(
+        onPressed: _isLoading || !_canContinue() ? null : _handleContinue,
+        icon: _isLoading
+            ? const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              )
+            : const Icon(Icons.arrow_forward),
+        label: Text(_isLoading ? 'Validating...' : 'Continue to Email'),
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHelpCard() {
+    return Card(
+      color: Colors.blue.shade50,
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.info_outline, color: AppTheme.primaryBlue, size: 20),
+                const SizedBox(width: 8),
+                Text(
+                  'Registration Guidelines',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.primaryBlue,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '• Mobile numbers starting with 6, 7, 8, or 9 are valid\n'
+              '• "Self" is auto-selected for new mobile numbers\n'
+              '• Maximum 6 relationships per mobile number:\n'
+              '  - Self (primary account holder)\n'
+              '  - Spouse (legally married partner)\n'
+              '  - Dependent Child 1 & 2 (children under care)\n'
+              '  - Dependent Parent 1 & 2 (parents under care)\n'
+              '• System shows only available relationships for existing mobiles\n'
+              '• All accounts include Trading + Demat services by default',
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.grey[700],
+                height: 1.5,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // =================
+  // EVENT HANDLERS
+  // =================
+
+  Future<void> _onMobileNumberChanged(String mobile) async {
+    if (mobile.length == 10 && _isValidMobile(mobile)) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+        _selectedRelationship = null; // Clear current selection
+        _isAutoSelected = false;
+      });
+
+      try {
+        // Get existing relationships for this mobile number
+        final existingRelationships =
+            await _supabaseService.getExistingRelationships(mobile);
+
+        setState(() {
+          _existingRelationships = existingRelationships;
+          _availableRelationships =
+              _getAvailableRelationships(existingRelationships);
+          _isLoading = false;
+
+          // AUTO-SELECTION LOGIC
+          if (existingRelationships.isEmpty) {
+            // NEW MOBILE NUMBER - Auto-select "Self"
+            _selectedRelationship = RelationshipType.self;
+            _isAutoSelected = true;
+          } else {
+            // EXISTING MOBILE NUMBER - No auto-selection, user must choose
+            _selectedRelationship = null;
+            _isAutoSelected = false;
+          }
+        });
+      } catch (e) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage =
+              'Failed to check existing relationships: ${e.toString()}';
+          _availableRelationships = [];
+        });
+      }
+    } else {
+      setState(() {
+        _existingRelationships = [];
+        _availableRelationships = [];
+        _selectedRelationship = null;
+        _isAutoSelected = false;
+        _errorMessage = null;
+      });
+    }
+  }
+
+  /// Get available relationships based on existing ones
+  List<RelationshipType> _getAvailableRelationships(
+      List<RelationshipType> existingRelationships) {
+    // All possible relationships (6 total)
+    final allRelationships = RelationshipType.values;
+
+    // Filter out existing relationships
+    return allRelationships
+        .where((relationship) => !existingRelationships.contains(relationship))
+        .toList();
+  }
+
+  Future<void> _handleContinue() async {
+    if (!_formKey.currentState!.validate() || _selectedRelationship == null) {
+      return;
+    }
+
+    final mobile = _mobileController.text.trim();
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      // Check if this exact combination already exists (double-check)
+      final exists = await _supabaseService.checkMobileRelationshipExists(
+          mobile, _selectedRelationship!);
+
+      if (exists) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage =
+              'This relationship already exists for this mobile number';
+        });
+        return;
+      }
+
+      // Create new client lead
+      final newLead = ClientLead.createNew(
+        mobileNumber: mobile,
+        relationshipType: _selectedRelationship!,
+        relationshipManagerId: 'RM001', // Default RM ID
+        relationshipManagerName: 'Default RM', // Default RM Name
+        notes: _isAutoSelected
+            ? 'Created via mobile app - Self auto-selected - Trading + DP'
+            : 'Created via mobile app - Trading + DP',
+      );
+
+      // Save to database
+      final savedLead = await _supabaseService.createClientLead(newLead);
+
+      setState(() {
+        _isLoading = false;
+      });
+
+      // Navigate to email registration
+      if (mounted) {
+        final result = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (context) => EmailRegistrationScreen(
+              clientLead: savedLead,
+              mobileNumber: mobile,
+              relationshipType: _selectedRelationship!,
+            ),
+          ),
+        );
+
+        // If email registration was successful, go back to dashboard
+        if (result == true && mounted) {
+          Navigator.of(context).pop(true); // Return true to indicate success
+        }
+      }
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+        _errorMessage = 'Failed to create lead: ${e.toString()}';
+      });
+    }
+  }
+
+  // =================
+  // VALIDATION METHODS
+  // =================
+
+  String? _validateMobileNumber(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Mobile number is required';
+    }
+
+    if (value.length != 10) {
+      return 'Mobile number must be 10 digits';
+    }
+
+    if (!_isValidMobile(value)) {
+      return 'Mobile number must start with 6, 7, 8, or 9';
+    }
+
+    return null;
+  }
+
+  bool _isValidMobile(String mobile) {
+    if (mobile.length != 10) return false;
+    final firstDigit = mobile[0];
+    return ['6', '7', '8', '9'].contains(firstDigit);
+  }
+
+  bool _canContinue() {
+    return _mobileController.text.length == 10 &&
+        _isValidMobile(_mobileController.text) &&
+        _selectedRelationship != null &&
+        !_isLoading;
+  }
+
+  IconData _getRelationshipIcon(RelationshipType type) {
+    switch (type) {
+      case RelationshipType.self:
+        return Icons.person;
+      case RelationshipType.spouse:
+        return Icons.favorite;
+      case RelationshipType.dependentChild:
+      case RelationshipType.dependentChild2:
+        return Icons.child_care;
+      case RelationshipType.dependentParent:
+      case RelationshipType.dependentParent2:
+        return Icons.elderly;
+    }
+  }
+}
