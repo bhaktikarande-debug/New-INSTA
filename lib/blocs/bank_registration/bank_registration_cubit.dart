@@ -306,10 +306,10 @@ class BankRegistrationCubit extends Cubit<BankRegistrationState> {
         'ifsc_code': currentState.validatedIfscCode!,
         'bank_name': currentState.ifscDetails!.bankName,
         'settlement_frequency':
-            currentState.selectedSettlementFrequency?.name ??
+            currentState.selectedSettlementFrequency.name ??
                 SettlementFrequency.quarterly.name,
         'penny_drop_status':
-            currentState.pennyDropStatus?.name ?? PennyDropStatus.success.name,
+            currentState.pennyDropStatus.name ?? PennyDropStatus.success.name,
         'penny_drop_attempts': currentState.pennyDropAttempts,
         'bank_registered_at': now.toIso8601String(),
         'updated_at': now.toIso8601String(),

@@ -341,14 +341,12 @@ class ClientLead extends Equatable {
     if (timestamps.isNotEmpty) {
       return timestamps.reduce((a, b) => a.isAfter(b) ? a : b);
     }
-
     return updatedAt;
   }
 
   /// Get stage description for the most recent timestamp
   String get stageDescription {
     final mostRecent = mostRecentStageTimestamp;
-
     if (convertedAt == mostRecent) return 'Converted';
     if (approvedAt == mostRecent) return 'Approved';
     if (esignCompletedAt == mostRecent) return 'E-sign Completed';
@@ -358,7 +356,6 @@ class ClientLead extends Equatable {
     if (panRegisteredAt == mostRecent) return 'PAN Registered';
     if (emailRegisteredAt == mostRecent) return 'Email Registered';
     if (leadCreatedAt == mostRecent) return 'Lead Created';
-
     return 'Updated';
   }
 
@@ -663,17 +660,17 @@ class ClientLead extends Equatable {
       aadhaarLast4: json['aadhaar_last_4'] as String?,
       politicalExposed: json['political_exposed'] as bool?,
       tradingExperience: json['trading_experience'] != null
-    ? TradingExperience.fromString(json['trading_experience'].toString())
-    : null,
+          ? TradingExperience.fromString(json['trading_experience'].toString())
+          : null,
       annualIncome: json['annual_income'] != null
-    ? AnnualIncome.fromString(json['annual_income'].toString())
-    : null,
+          ? AnnualIncome.fromString(json['annual_income'].toString())
+          : null,
       sourceOfIncome: json['source_of_income'] != null
-    ? SourceOfIncome.fromString(json['source_of_income'].toString())
-    : null,
+          ? SourceOfIncome.fromString(json['source_of_income'].toString())
+          : null,
       education: json['education'] != null
-    ? Education.fromString(json['education'].toString())
-    : null,
+          ? Education.fromString(json['education'].toString())
+          : null,
     );
   }
 

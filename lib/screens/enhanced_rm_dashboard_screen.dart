@@ -962,7 +962,6 @@ class _DashboardContentState extends State<_DashboardContent> {
           ),
         );
         break;
-
       case LeadStatus.emailVerified:
         result = await Navigator.of(context).push<bool>(
           MaterialPageRoute(
@@ -975,7 +974,6 @@ class _DashboardContentState extends State<_DashboardContent> {
           ),
         );
         break;
-
       case LeadStatus.panVerified:
         result = await Navigator.of(context).push<bool>(
           MaterialPageRoute(

@@ -213,7 +213,7 @@ class BasicDetailsCubit extends Cubit<BasicDetailsState> {
         firstName: currentState.firstName,
         middleName: currentState.middleName,
         lastName: currentState.lastName,
-        gender: currentState.gender!,
+        gender: currentState.gender,
         motherName: currentState.motherName!,
         maritalStatus: currentState.maritalStatus!,
         aadhaarLast4: currentState.aadhaarLast4!,

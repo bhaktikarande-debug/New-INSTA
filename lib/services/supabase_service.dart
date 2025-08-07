@@ -82,7 +82,6 @@ class SupabaseService {
     try {
       // Add updated_at timestamp
       updates['updated_at'] = DateTime.now().toIso8601String();
-
       await _supabase.from('client_leads').update(updates).eq('id', leadId);
     } catch (e) {
       throw Exception('Failed to update client lead: ${e.toString()}');
@@ -325,7 +324,6 @@ class SupabaseService {
   ) async {
     try {
       final now = DateTime.now();
-
       final response = await _supabase
           .from('client_leads')
           .update({
@@ -617,7 +615,6 @@ class SupabaseService {
 
       for (final record in response) {
         final lead = ClientLead.fromJson(record);
-
         // Count unique mobiles
         (stats['unique_mobiles'] as Set<String>).add(record['mobile_number']);
 
