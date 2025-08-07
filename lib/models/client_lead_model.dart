@@ -1,4 +1,4 @@
-// lib/models/client_lead_model.dart - ENHANCED WITH BANK REGISTRATION
+// lib/models/client_lead_model.dart - ENHANCED WITH BASIC DETAILS
 
 import 'package:flutter/material.dart';
 import 'package:equatable/equatable.dart';
@@ -12,6 +12,7 @@ enum LeadStatus {
   emailVerified('emailVerified', 'Email Registered'),
   panVerified('panVerified', 'Pan Registered'),
   bankRegistered('bankRegistered', 'Bank Registered'),
+  basicDetailsCompleted('basicDetailsCompleted', 'Basic Details Completed'),
   inProgress('inProgress', 'Documents in Progress'),
   documentsUploaded('documentsUploaded', 'Documents Uploaded'),
   esignCompleted('esignCompleted', 'E-sign Completed'),
@@ -73,7 +74,136 @@ enum PennyDropStatus {
   }
 }
 
-/// Client Lead Model with Stage Timestamps and Bank Registration
+/// Gender Enumeration
+enum Gender {
+  male('male', 'Male'),
+  female('female', 'Female'),
+  other('other', 'Other');
+
+  const Gender(this.name, this.displayName);
+
+  final String name;
+  final String displayName;
+
+  static Gender fromString(String name) {
+    return Gender.values.firstWhere(
+      (gender) => gender.name == name,
+      orElse: () => Gender.male,
+    );
+  }
+}
+
+/// Marital Status Enumeration
+enum MaritalStatus {
+  single('single', 'Single'),
+  married('married', 'Married'),
+  divorced('divorced', 'Divorced'),
+  widowed('widowed', 'Widowed');
+
+  const MaritalStatus(this.name, this.displayName);
+
+  final String name;
+  final String displayName;
+
+  static MaritalStatus fromString(String name) {
+    return MaritalStatus.values.firstWhere(
+      (status) => status.name == name,
+      orElse: () => MaritalStatus.single,
+    );
+  }
+}
+
+/// Trading Experience Enumeration
+enum TradingExperience {
+  none('none', 'No Experience'),
+  beginner('beginner', '< 1 Year'),
+  intermediate('intermediate', '1-3 Years'),
+  experienced('experienced', '3-5 Years'),
+  expert('expert', '> 5 Years');
+
+  const TradingExperience(this.name, this.displayName);
+
+  final String name;
+  final String displayName;
+
+  static TradingExperience fromString(String name) {
+    return TradingExperience.values.firstWhere(
+      (experience) => experience.name == name,
+      orElse: () => TradingExperience.none,
+    );
+  }
+}
+
+/// Annual Income Enumeration
+enum AnnualIncome {
+  below1lakh('below1lakh', '< ₹1 Lakh'),
+  oneToThree('oneToThree', '₹1-3 Lakhs'),
+  threeToFive('threeToFive', '₹3-5 Lakhs'),
+  fiveToTen('fiveToTen', '₹5-10 Lakhs'),
+  tenToTwenty('tenToTwenty', '₹10-20 Lakhs'),
+  twentyToFifty('twentyToFifty', '₹20-50 Lakhs'),
+  aboveFifty('aboveFifty', '> ₹50 Lakhs');
+
+  const AnnualIncome(this.name, this.displayName);
+
+  final String name;
+  final String displayName;
+
+  static AnnualIncome fromString(String name) {
+    return AnnualIncome.values.firstWhere(
+      (income) => income.name == name,
+      orElse: () => AnnualIncome.below1lakh,
+    );
+  }
+}
+
+/// Source of Income Enumeration
+enum SourceOfIncome {
+  salaried('salaried', 'Salaried'),
+  business('business', 'Business'),
+  professional('professional', 'Professional'),
+  agriculture('agriculture', 'Agriculture'),
+  housewife('housewife', 'Housewife'),
+  student('student', 'Student'),
+  retired('retired', 'Retired'),
+  other('other', 'Other');
+
+  const SourceOfIncome(this.name, this.displayName);
+
+  final String name;
+  final String displayName;
+
+  static SourceOfIncome fromString(String name) {
+    return SourceOfIncome.values.firstWhere(
+      (source) => source.name == name,
+      orElse: () => SourceOfIncome.salaried,
+    );
+  }
+}
+
+/// Education Enumeration
+enum Education {
+  highSchool('highSchool', 'High School'),
+  graduate('graduate', 'Graduate'),
+  postGraduate('postGraduate', 'Post Graduate'),
+  professional('professional', 'Professional'),
+  doctorate('doctorate', 'Doctorate'),
+  other('other', 'Other');
+
+  const Education(this.name, this.displayName);
+
+  final String name;
+  final String displayName;
+
+  static Education fromString(String name) {
+    return Education.values.firstWhere(
+      (education) => education.name == name,
+      orElse: () => Education.graduate,
+    );
+  }
+}
+
+/// Client Lead Model with Basic Details
 class ClientLead extends Equatable {
   final String id;
   final String mobileNumber;
@@ -86,16 +216,17 @@ class ClientLead extends Equatable {
   final String? relationshipManagerId;
   final String? relationshipManagerName;
   final String? notes;
-  
+
   // Core timestamps
   final DateTime createdAt;
   final DateTime updatedAt;
-  
+
   // Stage-specific timestamps
   final DateTime? leadCreatedAt;
   final DateTime? emailRegisteredAt;
   final DateTime? panRegisteredAt;
   final DateTime? bankRegisteredAt;
+  final DateTime? basicDetailsCompletedAt;
   final DateTime? documentsUploadedAt;
   final DateTime? esignCompletedAt;
   final DateTime? approvedAt;
@@ -111,6 +242,20 @@ class ClientLead extends Equatable {
   final SettlementFrequency? settlementFrequency;
   final PennyDropStatus? pennyDropStatus;
   final int? pennyDropAttempts;
+
+  // Basic Details Fields - NEW
+  final String? firstName;
+  final String? middleName;
+  final String? lastName;
+  final Gender? gender;
+  final String? motherName;
+  final MaritalStatus? maritalStatus;
+  final String? aadhaarLast4;
+  final bool? politicalExposed;
+  final TradingExperience? tradingExperience;
+  final AnnualIncome? annualIncome;
+  final SourceOfIncome? sourceOfIncome;
+  final Education? education;
 
   const ClientLead({
     required this.id,
@@ -130,6 +275,7 @@ class ClientLead extends Equatable {
     this.emailRegisteredAt,
     this.panRegisteredAt,
     this.bankRegisteredAt,
+    this.basicDetailsCompletedAt,
     this.documentsUploadedAt,
     this.esignCompletedAt,
     this.approvedAt,
@@ -141,6 +287,18 @@ class ClientLead extends Equatable {
     this.settlementFrequency,
     this.pennyDropStatus,
     this.pennyDropAttempts,
+    this.firstName,
+    this.middleName,
+    this.lastName,
+    this.gender,
+    this.motherName,
+    this.maritalStatus,
+    this.aadhaarLast4,
+    this.politicalExposed,
+    this.tradingExperience,
+    this.annualIncome,
+    this.sourceOfIncome,
+    this.education,
   });
 
   /// Create new client lead with automatic timestamps
@@ -173,6 +331,7 @@ class ClientLead extends Equatable {
       approvedAt,
       esignCompletedAt,
       documentsUploadedAt,
+      basicDetailsCompletedAt,
       bankRegisteredAt,
       panRegisteredAt,
       emailRegisteredAt,
@@ -182,23 +341,24 @@ class ClientLead extends Equatable {
     if (timestamps.isNotEmpty) {
       return timestamps.reduce((a, b) => a.isAfter(b) ? a : b);
     }
-    
+
     return updatedAt;
   }
 
   /// Get stage description for the most recent timestamp
   String get stageDescription {
     final mostRecent = mostRecentStageTimestamp;
-    
+
     if (convertedAt == mostRecent) return 'Converted';
     if (approvedAt == mostRecent) return 'Approved';
     if (esignCompletedAt == mostRecent) return 'E-sign Completed';
     if (documentsUploadedAt == mostRecent) return 'Documents Uploaded';
+    if (basicDetailsCompletedAt == mostRecent) return 'Basic Details Completed';
     if (bankRegisteredAt == mostRecent) return 'Bank Registered';
     if (panRegisteredAt == mostRecent) return 'PAN Registered';
     if (emailRegisteredAt == mostRecent) return 'Email Registered';
     if (leadCreatedAt == mostRecent) return 'Lead Created';
-    
+
     return 'Updated';
   }
 
@@ -221,6 +381,7 @@ class ClientLead extends Equatable {
     DateTime? emailRegisteredAt,
     DateTime? panRegisteredAt,
     DateTime? bankRegisteredAt,
+    DateTime? basicDetailsCompletedAt,
     DateTime? documentsUploadedAt,
     DateTime? esignCompletedAt,
     DateTime? approvedAt,
@@ -232,6 +393,18 @@ class ClientLead extends Equatable {
     SettlementFrequency? settlementFrequency,
     PennyDropStatus? pennyDropStatus,
     int? pennyDropAttempts,
+    String? firstName,
+    String? middleName,
+    String? lastName,
+    Gender? gender,
+    String? motherName,
+    MaritalStatus? maritalStatus,
+    String? aadhaarLast4,
+    bool? politicalExposed,
+    TradingExperience? tradingExperience,
+    AnnualIncome? annualIncome,
+    SourceOfIncome? sourceOfIncome,
+    Education? education,
   }) {
     return ClientLead(
       id: id ?? this.id,
@@ -242,8 +415,10 @@ class ClientLead extends Equatable {
       panNumber: panNumber ?? this.panNumber,
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
       leadStatus: leadStatus ?? this.leadStatus,
-      relationshipManagerId: relationshipManagerId ?? this.relationshipManagerId,
-      relationshipManagerName: relationshipManagerName ?? this.relationshipManagerName,
+      relationshipManagerId:
+          relationshipManagerId ?? this.relationshipManagerId,
+      relationshipManagerName:
+          relationshipManagerName ?? this.relationshipManagerName,
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -251,6 +426,8 @@ class ClientLead extends Equatable {
       emailRegisteredAt: emailRegisteredAt ?? this.emailRegisteredAt,
       panRegisteredAt: panRegisteredAt ?? this.panRegisteredAt,
       bankRegisteredAt: bankRegisteredAt ?? this.bankRegisteredAt,
+      basicDetailsCompletedAt:
+          basicDetailsCompletedAt ?? this.basicDetailsCompletedAt,
       documentsUploadedAt: documentsUploadedAt ?? this.documentsUploadedAt,
       esignCompletedAt: esignCompletedAt ?? this.esignCompletedAt,
       approvedAt: approvedAt ?? this.approvedAt,
@@ -262,6 +439,18 @@ class ClientLead extends Equatable {
       settlementFrequency: settlementFrequency ?? this.settlementFrequency,
       pennyDropStatus: pennyDropStatus ?? this.pennyDropStatus,
       pennyDropAttempts: pennyDropAttempts ?? this.pennyDropAttempts,
+      firstName: firstName ?? this.firstName,
+      middleName: middleName ?? this.middleName,
+      lastName: lastName ?? this.lastName,
+      gender: gender ?? this.gender,
+      motherName: motherName ?? this.motherName,
+      maritalStatus: maritalStatus ?? this.maritalStatus,
+      aadhaarLast4: aadhaarLast4 ?? this.aadhaarLast4,
+      politicalExposed: politicalExposed ?? this.politicalExposed,
+      tradingExperience: tradingExperience ?? this.tradingExperience,
+      annualIncome: annualIncome ?? this.annualIncome,
+      sourceOfIncome: sourceOfIncome ?? this.sourceOfIncome,
+      education: education ?? this.education,
     );
   }
 
@@ -280,9 +469,21 @@ class ClientLead extends Equatable {
     SettlementFrequency? settlementFrequency,
     PennyDropStatus? pennyDropStatus,
     int? pennyDropAttempts,
+    String? firstName,
+    String? middleName,
+    String? lastName,
+    Gender? gender,
+    String? motherName,
+    MaritalStatus? maritalStatus,
+    String? aadhaarLast4,
+    bool? politicalExposed,
+    TradingExperience? tradingExperience,
+    AnnualIncome? annualIncome,
+    SourceOfIncome? sourceOfIncome,
+    Education? education,
   }) {
     final now = DateTime.now();
-    
+
     return copyWith(
       leadStatus: newStatus,
       emailAddress: emailAddress ?? this.emailAddress,
@@ -297,25 +498,45 @@ class ClientLead extends Equatable {
       settlementFrequency: settlementFrequency ?? this.settlementFrequency,
       pennyDropStatus: pennyDropStatus ?? this.pennyDropStatus,
       pennyDropAttempts: pennyDropAttempts ?? this.pennyDropAttempts,
+      firstName: firstName ?? this.firstName,
+      middleName: middleName ?? this.middleName,
+      lastName: lastName ?? this.lastName,
+      gender: gender ?? this.gender,
+      motherName: motherName ?? this.motherName,
+      maritalStatus: maritalStatus ?? this.maritalStatus,
+      aadhaarLast4: aadhaarLast4 ?? this.aadhaarLast4,
+      politicalExposed: politicalExposed ?? this.politicalExposed,
+      tradingExperience: tradingExperience ?? this.tradingExperience,
+      annualIncome: annualIncome ?? this.annualIncome,
+      sourceOfIncome: sourceOfIncome ?? this.sourceOfIncome,
+      education: education ?? this.education,
       updatedAt: now,
-      emailRegisteredAt: newStatus == LeadStatus.emailVerified 
-          ? (emailRegisteredAt ?? now) 
+      emailRegisteredAt: newStatus == LeadStatus.emailVerified
+          ? (emailRegisteredAt ?? now)
           : emailRegisteredAt,
-      panRegisteredAt: (newStatus == LeadStatus.panVerified || newStatus == LeadStatus.bankRegistered || newStatus == LeadStatus.inProgress)
+      panRegisteredAt: (newStatus == LeadStatus.panVerified ||
+              newStatus == LeadStatus.bankRegistered ||
+              newStatus == LeadStatus.basicDetailsCompleted ||
+              newStatus == LeadStatus.inProgress)
           ? (panRegisteredAt ?? now)
           : panRegisteredAt,
-      bankRegisteredAt: (newStatus == LeadStatus.bankRegistered || newStatus == LeadStatus.inProgress)
+      bankRegisteredAt: (newStatus == LeadStatus.bankRegistered ||
+              newStatus == LeadStatus.basicDetailsCompleted ||
+              newStatus == LeadStatus.inProgress)
           ? (bankRegisteredAt ?? now)
           : bankRegisteredAt,
+      basicDetailsCompletedAt: (newStatus == LeadStatus.basicDetailsCompleted ||
+              newStatus == LeadStatus.inProgress)
+          ? (basicDetailsCompletedAt ?? now)
+          : basicDetailsCompletedAt,
       documentsUploadedAt: newStatus == LeadStatus.documentsUploaded
           ? (documentsUploadedAt ?? now)
           : documentsUploadedAt,
       esignCompletedAt: newStatus == LeadStatus.esignCompleted
           ? (esignCompletedAt ?? now)
           : esignCompletedAt,
-      approvedAt: newStatus == LeadStatus.approved
-          ? (approvedAt ?? now)
-          : approvedAt,
+      approvedAt:
+          newStatus == LeadStatus.approved ? (approvedAt ?? now) : approvedAt,
       convertedAt: newStatus == LeadStatus.converted
           ? (convertedAt ?? now)
           : convertedAt,
@@ -342,6 +563,7 @@ class ClientLead extends Equatable {
       'email_registered_at': emailRegisteredAt?.toIso8601String(),
       'pan_registered_at': panRegisteredAt?.toIso8601String(),
       'bank_registered_at': bankRegisteredAt?.toIso8601String(),
+      'basic_details_completed_at': basicDetailsCompletedAt?.toIso8601String(),
       'documents_uploaded_at': documentsUploadedAt?.toIso8601String(),
       'esign_completed_at': esignCompletedAt?.toIso8601String(),
       'approved_at': approvedAt?.toIso8601String(),
@@ -353,6 +575,19 @@ class ClientLead extends Equatable {
       'settlement_frequency': settlementFrequency?.name,
       'penny_drop_status': pennyDropStatus?.name,
       'penny_drop_attempts': pennyDropAttempts,
+      // Basic Details JSON
+      'first_name': firstName,
+      'middle_name': middleName,
+      'last_name': lastName,
+      'gender': gender?.name,
+      'mother_name': motherName,
+      'marital_status': maritalStatus?.name,
+      'aadhaar_last_4': aadhaarLast4,
+      'political_exposed': politicalExposed,
+      'trading_experience': tradingExperience?.name,
+      'annual_income': annualIncome?.name,
+      'source_of_income': sourceOfIncome?.name,
+      'education': education?.name,
     };
   }
 
@@ -361,7 +596,8 @@ class ClientLead extends Equatable {
     return ClientLead(
       id: json['id'] as String,
       mobileNumber: json['mobile_number'] as String,
-      relationshipType: RelationshipType.fromString(json['relationship_type'] as String),
+      relationshipType:
+          RelationshipType.fromString(json['relationship_type'] as String),
       emailAddress: json['email_address'] as String?,
       fullName: json['full_name'] as String?,
       panNumber: json['pan_number'] as String?,
@@ -372,43 +608,72 @@ class ClientLead extends Equatable {
       notes: json['notes'] as String?,
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
-      leadCreatedAt: json['lead_created_at'] != null 
-          ? DateTime.parse(json['lead_created_at'] as String) 
+      leadCreatedAt: json['lead_created_at'] != null
+          ? DateTime.parse(json['lead_created_at'] as String)
           : null,
-      emailRegisteredAt: json['email_registered_at'] != null 
-          ? DateTime.parse(json['email_registered_at'] as String) 
+      emailRegisteredAt: json['email_registered_at'] != null
+          ? DateTime.parse(json['email_registered_at'] as String)
           : null,
-      panRegisteredAt: json['pan_registered_at'] != null 
-          ? DateTime.parse(json['pan_registered_at'] as String) 
+      panRegisteredAt: json['pan_registered_at'] != null
+          ? DateTime.parse(json['pan_registered_at'] as String)
           : null,
-      bankRegisteredAt: json['bank_registered_at'] != null 
-          ? DateTime.parse(json['bank_registered_at'] as String) 
+      bankRegisteredAt: json['bank_registered_at'] != null
+          ? DateTime.parse(json['bank_registered_at'] as String)
           : null,
-      documentsUploadedAt: json['documents_uploaded_at'] != null 
-          ? DateTime.parse(json['documents_uploaded_at'] as String) 
+      basicDetailsCompletedAt: json['basic_details_completed_at'] != null
+          ? DateTime.parse(json['basic_details_completed_at'] as String)
           : null,
-      esignCompletedAt: json['esign_completed_at'] != null 
-          ? DateTime.parse(json['esign_completed_at'] as String) 
+      documentsUploadedAt: json['documents_uploaded_at'] != null
+          ? DateTime.parse(json['documents_uploaded_at'] as String)
           : null,
-      approvedAt: json['approved_at'] != null 
-          ? DateTime.parse(json['approved_at'] as String) 
+      esignCompletedAt: json['esign_completed_at'] != null
+          ? DateTime.parse(json['esign_completed_at'] as String)
           : null,
-      convertedAt: json['converted_at'] != null 
-          ? DateTime.parse(json['converted_at'] as String) 
+      approvedAt: json['approved_at'] != null
+          ? DateTime.parse(json['approved_at'] as String)
           : null,
-      cvlKraMode: json['cvl_kra_mode'] != null 
+      convertedAt: json['converted_at'] != null
+          ? DateTime.parse(json['converted_at'] as String)
+          : null,
+      cvlKraMode: json['cvl_kra_mode'] != null
           ? CvlKraMode.fromString(json['cvl_kra_mode'] as String)
           : null,
       bankAccountNumber: json['bank_account_number'] as String?,
       ifscCode: json['ifsc_code'] as String?,
       bankName: json['bank_name'] as String?,
-      settlementFrequency: json['settlement_frequency'] != null 
-          ? SettlementFrequency.fromString(json['settlement_frequency'] as String)
+      settlementFrequency: json['settlement_frequency'] != null
+          ? SettlementFrequency.fromString(
+              json['settlement_frequency'] as String)
           : null,
-      pennyDropStatus: json['penny_drop_status'] != null 
+      pennyDropStatus: json['penny_drop_status'] != null
           ? PennyDropStatus.fromString(json['penny_drop_status'] as String)
           : null,
       pennyDropAttempts: json['penny_drop_attempts'] as int?,
+      // Basic Details from JSON
+      firstName: json['first_name'] as String?,
+      middleName: json['middle_name'] as String?,
+      lastName: json['last_name'] as String?,
+      gender: json['gender'] != null
+          ? Gender.fromString(json['gender'] as String)
+          : null,
+      motherName: json['mother_name'] as String?,
+      maritalStatus: json['marital_status'] != null
+          ? MaritalStatus.fromString(json['marital_status'] as String)
+          : null,
+      aadhaarLast4: json['aadhaar_last_4'] as String?,
+      politicalExposed: json['political_exposed'] as bool?,
+      tradingExperience: json['trading_experience'] != null
+    ? TradingExperience.fromString(json['trading_experience'].toString())
+    : null,
+      annualIncome: json['annual_income'] != null
+    ? AnnualIncome.fromString(json['annual_income'].toString())
+    : null,
+      sourceOfIncome: json['source_of_income'] != null
+    ? SourceOfIncome.fromString(json['source_of_income'].toString())
+    : null,
+      education: json['education'] != null
+    ? Education.fromString(json['education'].toString())
+    : null,
     );
   }
 
@@ -426,44 +691,58 @@ class ClientLead extends Equatable {
       return 'Not provided';
     }
     if (bankAccountNumber!.length > 4) {
-      final lastFour = bankAccountNumber!.substring(bankAccountNumber!.length - 4);
+      final lastFour =
+          bankAccountNumber!.substring(bankAccountNumber!.length - 4);
       final masked = 'X' * (bankAccountNumber!.length - 4);
       return '$masked$lastFour';
     }
     return bankAccountNumber!;
   }
 
+  /// Get full name from individual name components
+  String get constructedFullName {
+    final nameParts = <String>[];
+    if (firstName != null && firstName!.isNotEmpty) nameParts.add(firstName!);
+    if (middleName != null && middleName!.isNotEmpty)
+      nameParts.add(middleName!);
+    if (lastName != null && lastName!.isNotEmpty) nameParts.add(lastName!);
+    return nameParts.join(' ');
+  }
+
   /// Check if lead is complete
   bool get isComplete {
-    return leadStatus == LeadStatus.approved || leadStatus == LeadStatus.converted;
+    return leadStatus == LeadStatus.approved ||
+        leadStatus == LeadStatus.converted;
   }
 
   /// Check if lead is in progress
   bool get isInProgress {
-    return leadStatus == LeadStatus.inProgress || 
-           leadStatus == LeadStatus.documentsUploaded ||
-           leadStatus == LeadStatus.esignCompleted;
+    return leadStatus == LeadStatus.inProgress ||
+        leadStatus == LeadStatus.documentsUploaded ||
+        leadStatus == LeadStatus.esignCompleted;
   }
 
   /// Check if lead needs action
   bool get needsAction {
-    return leadStatus == LeadStatus.pending || 
-           leadStatus == LeadStatus.emailVerified ||
-           leadStatus == LeadStatus.panVerified;
+    return leadStatus == LeadStatus.pending ||
+        leadStatus == LeadStatus.emailVerified ||
+        leadStatus == LeadStatus.panVerified ||
+        leadStatus == LeadStatus.bankRegistered;
   }
 
   /// Get completion percentage based on completed stages
   double get completionPercentage {
     double percentage = 0.0;
-    
-    if (leadCreatedAt != null) percentage += 14.28;
-    if (emailRegisteredAt != null) percentage += 14.28;
-    if (panRegisteredAt != null) percentage += 14.28;
-    if (bankRegisteredAt != null) percentage += 14.28;
-    if (documentsUploadedAt != null) percentage += 14.28;
-    if (esignCompletedAt != null) percentage += 14.28;
-    if (convertedAt != null) percentage += 14.32;
-    
+
+    if (leadCreatedAt != null) percentage += 12.5;
+    if (emailRegisteredAt != null) percentage += 12.5;
+    if (panRegisteredAt != null) percentage += 12.5;
+    if (bankRegisteredAt != null) percentage += 12.5;
+    if (basicDetailsCompletedAt != null) percentage += 12.5;
+    if (documentsUploadedAt != null) percentage += 12.5;
+    if (esignCompletedAt != null) percentage += 12.5;
+    if (convertedAt != null) percentage += 12.5;
+
     return percentage;
   }
 
@@ -486,6 +765,7 @@ class ClientLead extends Equatable {
         emailRegisteredAt,
         panRegisteredAt,
         bankRegisteredAt,
+        basicDetailsCompletedAt,
         documentsUploadedAt,
         esignCompletedAt,
         approvedAt,
@@ -497,10 +777,22 @@ class ClientLead extends Equatable {
         settlementFrequency,
         pennyDropStatus,
         pennyDropAttempts,
+        firstName,
+        middleName,
+        lastName,
+        gender,
+        motherName,
+        maritalStatus,
+        aadhaarLast4,
+        politicalExposed,
+        tradingExperience,
+        annualIncome,
+        sourceOfIncome,
+        education,
       ];
 
   @override
   String toString() {
-    return 'ClientLead{id: $id, mobile: $mobileNumber, status: ${leadStatus.displayName}, stage: $stageDescription, cvl: ${cvlKraMode?.shortDisplay ?? "N/A"}, bank: ${bankAccountNumber != null ? "Registered" : "Not Registered"}}';
+    return 'ClientLead{id: $id, mobile: $mobileNumber, status: ${leadStatus.displayName}, stage: $stageDescription, cvl: ${cvlKraMode?.shortDisplay ?? "N/A"}, bank: ${bankAccountNumber != null ? "Registered" : "Not Registered"}, basicDetails: ${basicDetailsCompletedAt != null ? "Completed" : "Pending"}}';
   }
 }

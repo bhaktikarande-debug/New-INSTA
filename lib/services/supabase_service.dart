@@ -1,10 +1,10 @@
-// lib/services/supabase_service.dart - ENHANCED WITH CVL KRA MODE SUPPORT
+// lib/services/supabase_service.dart - FIXED WITH ENUM CONVERSION
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/client_lead_model.dart';
 import '../models/relationship_type.dart';
 
-/// Supabase Service - Handles all database operations with stage timestamps and CVL KRA mode
+/// Supabase Service - Handles all database operations with stage timestamps and basic details
 class SupabaseService {
   final SupabaseClient _supabase = Supabase.instance.client;
 
@@ -29,7 +29,7 @@ class SupabaseService {
 
   /// Update client lead with stage timestamp tracking
   Future<ClientLead> updateClientLeadWithStage(
-    String leadId, 
+    String leadId,
     LeadStatus newStatus, {
     String? emailAddress,
     String? fullName,
@@ -71,7 +71,8 @@ class SupabaseService {
 
       return ClientLead.fromJson(response);
     } catch (e) {
-      throw Exception('Failed to update client lead with stage: ${e.toString()}');
+      throw Exception(
+          'Failed to update client lead with stage: ${e.toString()}');
     }
   }
 
@@ -81,7 +82,7 @@ class SupabaseService {
     try {
       // Add updated_at timestamp
       updates['updated_at'] = DateTime.now().toIso8601String();
-      
+
       await _supabase.from('client_leads').update(updates).eq('id', leadId);
     } catch (e) {
       throw Exception('Failed to update client lead: ${e.toString()}');
@@ -250,7 +251,8 @@ class SupabaseService {
   }
 
   /// Update lead with email and mark as email verified
-  Future<ClientLead> updateLeadWithEmail(String leadId, String emailAddress) async {
+  Future<ClientLead> updateLeadWithEmail(
+      String leadId, String emailAddress) async {
     try {
       return await updateClientLeadWithStage(
         leadId,
@@ -298,12 +300,8 @@ class SupabaseService {
   }
 
   /// Update lead with PAN details and mark as PAN verified (legacy method)
-  Future<ClientLead> updateLeadWithPan(
-    String leadId, 
-    String panNumber, 
-    String fullName, 
-    String dateOfBirth
-  ) async {
+  Future<ClientLead> updateLeadWithPan(String leadId, String panNumber,
+      String fullName, String dateOfBirth) async {
     try {
       return await updateClientLeadWithStage(
         leadId,
@@ -317,7 +315,7 @@ class SupabaseService {
     }
   }
 
-  /// NEW: Update lead with PAN details and CVL KRA mode
+  /// Update lead with PAN details and CVL KRA mode
   Future<ClientLead> updateLeadWithPanAndCvlMode(
     String leadId,
     String panNumber,
@@ -327,7 +325,7 @@ class SupabaseService {
   ) async {
     try {
       final now = DateTime.now();
-      
+
       final response = await _supabase
           .from('client_leads')
           .update({
@@ -335,7 +333,7 @@ class SupabaseService {
             'full_name': fullName,
             'date_of_birth': dateOfBirth,
             'lead_status': 'panVerified',
-            'cvl_kra_mode': cvlKraMode, // NEW: Save CVL KRA mode
+            'cvl_kra_mode': cvlKraMode,
             'updated_at': now.toIso8601String(),
             'pan_registered_at': now.toIso8601String(),
           })
@@ -349,7 +347,8 @@ class SupabaseService {
 
       return ClientLead.fromJson(response as Map<String, dynamic>);
     } catch (e) {
-      throw Exception('Failed to update lead with PAN details: ${e.toString()}');
+      throw Exception(
+          'Failed to update lead with PAN details: ${e.toString()}');
     }
   }
 
@@ -374,13 +373,175 @@ class SupabaseService {
   }
 
   // =================
+  // BASIC DETAILS OPERATIONS - FIXED WITH ENUM CONVERSION
+  // =================
+
+  /// Update client lead with basic details and mark as basic details completed
+  Future<ClientLead> updateClientLeadWithBasicDetails(
+    String leadId, {
+    required String firstName,
+    String? middleName,
+    required String lastName,
+    required Gender gender,
+    required String motherName,
+    required MaritalStatus maritalStatus,
+    required String aadhaarLast4,
+    required bool politicalExposed,
+    required TradingExperience tradingExperience,
+    required AnnualIncome annualIncome,
+    required SourceOfIncome sourceOfIncome,
+    required Education education,
+  }) async {
+    try {
+      final now = DateTime.now();
+
+      print(
+          '💾 SupabaseService: Converting enums to numeric values for database...');
+      print(
+          '   Trading Experience: ${tradingExperience.name} → ${_convertTradingExperienceToDb(tradingExperience)}');
+      print(
+          '   Annual Income: ${annualIncome.name} → ${_convertAnnualIncomeToDb(annualIncome)}');
+      print(
+          '   Source of Income: ${sourceOfIncome.name} → ${_convertSourceOfIncomeToDb(sourceOfIncome)}');
+      print(
+          '   Education: ${education.name} → ${_convertEducationToDb(education)}');
+
+      // FIXED: Convert enum values to numeric values (database columns are NUMERIC type)
+      final response = await _supabase
+          .from('client_leads')
+          .update({
+            'first_name': firstName,
+            'middle_name': middleName,
+            'last_name': lastName,
+            'gender': gender.name,
+            'mother_name': motherName,
+            'marital_status': maritalStatus.name,
+            'aadhaar_last_4': aadhaarLast4,
+            'political_exposed': politicalExposed,
+            // FIXED: Convert enums to numbers since database columns are NUMERIC
+            'trading_experience':
+                _convertTradingExperienceToDb(tradingExperience),
+            'annual_income': _convertAnnualIncomeToDb(annualIncome),
+            'source_of_income': _convertSourceOfIncomeToDb(sourceOfIncome),
+            'education': _convertEducationToDb(education),
+            'lead_status': 'basicDetailsCompleted',
+            'updated_at': now.toIso8601String(),
+            'basic_details_completed_at': now.toIso8601String(),
+          })
+          .eq('id', leadId)
+          .select()
+          .single();
+
+      if (response == null) {
+        throw Exception('Failed to update lead with basic details');
+      }
+
+      print('✅ SupabaseService: Database update successful');
+      return ClientLead.fromJson(response as Map<String, dynamic>);
+    } catch (e) {
+      print('❌ SupabaseService: Database error: $e');
+      throw Exception(
+          'Failed to update lead with basic details: ${e.toString()}');
+    }
+  }
+
+  // =================
+  // ENUM TO NUMBER CONVERSION - CORRECT ENUM VALUES
+  // =================
+
+  /// Convert TradingExperience enum to database numeric value
+  int _convertTradingExperienceToDb(TradingExperience experience) {
+    switch (experience) {
+      case TradingExperience.none:
+        return 0;
+      case TradingExperience.beginner:
+        return 1;
+      case TradingExperience.intermediate:
+        return 2;
+      case TradingExperience.experienced:
+        return 3;
+      case TradingExperience.expert:
+        return 4;
+      default:
+        return 0; // Default to none
+    }
+  }
+
+  /// Convert AnnualIncome enum to database numeric value
+  int _convertAnnualIncomeToDb(AnnualIncome income) {
+    switch (income) {
+      case AnnualIncome.below1lakh:
+        return 1;
+      case AnnualIncome.oneToThree:
+        return 2;
+      case AnnualIncome.threeToFive:
+        return 3;
+      case AnnualIncome.fiveToTen:
+        return 4;
+      case AnnualIncome.tenToTwenty:
+        return 5;
+      case AnnualIncome.twentyToFifty:
+        return 6;
+      case AnnualIncome.aboveFifty:
+        return 7;
+      default:
+        return 1; // Default to lowest bracket
+    }
+  }
+
+  /// Convert SourceOfIncome enum to database numeric value
+  int _convertSourceOfIncomeToDb(SourceOfIncome source) {
+    switch (source) {
+      case SourceOfIncome.salaried:
+        return 1;
+      case SourceOfIncome.business:
+        return 2;
+      case SourceOfIncome.professional:
+        return 3;
+      case SourceOfIncome.agriculture:
+        return 4;
+      case SourceOfIncome.housewife:
+        return 5;
+      case SourceOfIncome.student:
+        return 6;
+      case SourceOfIncome.retired:
+        return 7;
+      case SourceOfIncome.other:
+        return 8;
+      default:
+        return 1; // Default to salaried
+    }
+  }
+
+  /// Convert Education enum to database numeric value
+  int _convertEducationToDb(Education education) {
+    switch (education) {
+      case Education.highSchool:
+        return 1;
+      case Education.graduate:
+        return 2;
+      case Education.postGraduate:
+        return 3;
+      case Education.professional:
+        return 4;
+      case Education.doctorate:
+        return 5;
+      case Education.other:
+        return 6;
+      default:
+        return 2; // Default to graduate
+    }
+  }
+
+  // =================
   // STAGE-SPECIFIC UPDATE METHODS
   // =================
 
   /// Mark lead as documents uploaded
   Future<ClientLead> markDocumentsUploaded(String leadId) async {
     try {
-      return await updateClientLeadWithStage(leadId, LeadStatus.documentsUploaded);
+      return await updateClientLeadWithStage(
+          leadId, LeadStatus.documentsUploaded);
     } catch (e) {
       throw Exception('Failed to mark documents uploaded: ${e.toString()}');
     }
@@ -446,6 +607,8 @@ class SupabaseService {
       final stageCompletionTimes = <String, List<Duration>>{
         'email_registration': [],
         'pan_verification': [],
+        'bank_registration': [],
+        'basic_details': [],
         'documents_upload': [],
         'esign_completion': [],
         'approval': [],
@@ -454,7 +617,7 @@ class SupabaseService {
 
       for (final record in response) {
         final lead = ClientLead.fromJson(record);
-        
+
         // Count unique mobiles
         (stats['unique_mobiles'] as Set<String>).add(record['mobile_number']);
 
@@ -472,32 +635,52 @@ class SupabaseService {
 
         // Calculate stage completion times
         if (lead.leadCreatedAt != null && lead.emailRegisteredAt != null) {
-          final emailDuration = lead.emailRegisteredAt!.difference(lead.leadCreatedAt!);
+          final emailDuration =
+              lead.emailRegisteredAt!.difference(lead.leadCreatedAt!);
           stageCompletionTimes['email_registration']!.add(emailDuration);
         }
 
         if (lead.emailRegisteredAt != null && lead.panRegisteredAt != null) {
-          final panDuration = lead.panRegisteredAt!.difference(lead.emailRegisteredAt!);
+          final panDuration =
+              lead.panRegisteredAt!.difference(lead.emailRegisteredAt!);
           stageCompletionTimes['pan_verification']!.add(panDuration);
         }
 
-        if (lead.panRegisteredAt != null && lead.documentsUploadedAt != null) {
-          final docsDuration = lead.documentsUploadedAt!.difference(lead.panRegisteredAt!);
+        if (lead.panRegisteredAt != null && lead.bankRegisteredAt != null) {
+          final bankDuration =
+              lead.bankRegisteredAt!.difference(lead.panRegisteredAt!);
+          stageCompletionTimes['bank_registration']!.add(bankDuration);
+        }
+
+        if (lead.bankRegisteredAt != null &&
+            lead.basicDetailsCompletedAt != null) {
+          final basicDetailsDuration =
+              lead.basicDetailsCompletedAt!.difference(lead.bankRegisteredAt!);
+          stageCompletionTimes['basic_details']!.add(basicDetailsDuration);
+        }
+
+        if (lead.basicDetailsCompletedAt != null &&
+            lead.documentsUploadedAt != null) {
+          final docsDuration = lead.documentsUploadedAt!
+              .difference(lead.basicDetailsCompletedAt!);
           stageCompletionTimes['documents_upload']!.add(docsDuration);
         }
 
         if (lead.documentsUploadedAt != null && lead.esignCompletedAt != null) {
-          final esignDuration = lead.esignCompletedAt!.difference(lead.documentsUploadedAt!);
+          final esignDuration =
+              lead.esignCompletedAt!.difference(lead.documentsUploadedAt!);
           stageCompletionTimes['esign_completion']!.add(esignDuration);
         }
 
         if (lead.esignCompletedAt != null && lead.approvedAt != null) {
-          final approvalDuration = lead.approvedAt!.difference(lead.esignCompletedAt!);
+          final approvalDuration =
+              lead.approvedAt!.difference(lead.esignCompletedAt!);
           stageCompletionTimes['approval']!.add(approvalDuration);
         }
 
         if (lead.approvedAt != null && lead.convertedAt != null) {
-          final conversionDuration = lead.convertedAt!.difference(lead.approvedAt!);
+          final conversionDuration =
+              lead.convertedAt!.difference(lead.approvedAt!);
           stageCompletionTimes['conversion']!.add(conversionDuration);
         }
       }
@@ -528,7 +711,8 @@ class SupabaseService {
   Future<Map<String, Duration>> getAverageStageCompletionTimes() async {
     try {
       final stats = await getDashboardStats();
-      final stageCompletionTimes = stats['stage_completion_times'] as Map<String, List<Duration>>;
+      final stageCompletionTimes =
+          stats['stage_completion_times'] as Map<String, List<Duration>>;
       final averages = <String, Duration>{};
 
       for (final entry in stageCompletionTimes.entries) {
@@ -555,6 +739,8 @@ class SupabaseService {
         'lead_created': [],
         'email_completed': [],
         'pan_completed': [],
+        'bank_completed': [],
+        'basic_details_completed': [],
         'documents_completed': [],
         'esign_completed': [],
         'approved': [],
@@ -570,6 +756,10 @@ class SupabaseService {
           stageGroups['esign_completed']!.add(lead);
         } else if (lead.documentsUploadedAt != null) {
           stageGroups['documents_completed']!.add(lead);
+        } else if (lead.basicDetailsCompletedAt != null) {
+          stageGroups['basic_details_completed']!.add(lead);
+        } else if (lead.bankRegisteredAt != null) {
+          stageGroups['bank_completed']!.add(lead);
         } else if (lead.panRegisteredAt != null) {
           stageGroups['pan_completed']!.add(lead);
         } else if (lead.emailRegisteredAt != null) {

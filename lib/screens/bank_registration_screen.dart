@@ -1,4 +1,4 @@
-// lib/screens/bank_registration_screen.dart - Bank Registration Screen - FIXED RED BORDER ISSUE
+// lib/screens/bank_registration_screen.dart - FIXED VERSION
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +8,7 @@ import '../blocs/bank_registration/bank_registration_state.dart';
 import '../models/client_lead_model.dart';
 import '../models/relationship_type.dart';
 import '../config/app_theme.dart';
+import 'basic_details_screen.dart';
 
 /// Bank Registration Screen
 class BankRegistrationScreen extends StatelessWidget {
@@ -85,9 +86,11 @@ class _BankRegistrationViewState extends State<_BankRegistrationView> {
           }
 
           if (state is BankRegistrationPennyDropSuccess) {
+            // Fixed message - removed "and debited"
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(state.message),
+                content:
+                    const Text('Account verification successful, ₹1 credited.'),
                 backgroundColor: AppTheme.successGreen,
               ),
             );
@@ -120,8 +123,8 @@ class _BankRegistrationViewState extends State<_BankRegistrationView> {
               ),
             );
 
-            // Return to dashboard with success result
-            Navigator.of(context).pop(true);
+            // Navigate to Basic Details Screen
+            _navigateToBasicDetails(context, state.updatedLead);
           }
         },
         builder: (context, state) {
@@ -147,6 +150,20 @@ class _BankRegistrationViewState extends State<_BankRegistrationView> {
 
           return const _LoadingView();
         },
+      ),
+    );
+  }
+
+  /// Navigate to Basic Details Screen
+  void _navigateToBasicDetails(BuildContext context, ClientLead updatedLead) {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (context) => BasicDetailsScreen(
+          clientLead: updatedLead,
+          mobileNumber: updatedLead.mobileNumber,
+          relationshipType: updatedLead.relationshipType,
+          email: updatedLead.emailAddress ?? '',
+        ),
       ),
     );
   }
@@ -440,8 +457,10 @@ class _BankRegistrationForm extends StatelessWidget {
     );
   }
 
-  // FIXED: Bank Account Section with proper border styling
   Widget _buildBankAccountSection(BuildContext context) {
+    // Check if account verification is complete
+    final bool isAccountVerified = state.isPennyDropSuccessful;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -464,6 +483,7 @@ class _BankRegistrationForm extends StatelessWidget {
             TextFormField(
               controller: accountNumberController,
               focusNode: accountNumberFocusNode,
+              enabled: !isAccountVerified, // FIXED: Disable after verification
               keyboardType: TextInputType.number,
               inputFormatters: [
                 FilteringTextInputFormatter.digitsOnly,
@@ -471,9 +491,10 @@ class _BankRegistrationForm extends StatelessWidget {
               ],
               decoration: InputDecoration(
                 labelText: 'Bank Account Number',
-                hintText: 'Enter your bank account number',
+                hintText: isAccountVerified
+                    ? 'Account verified and locked'
+                    : 'Enter your bank account number',
                 prefixIcon: const Icon(Icons.account_balance_wallet),
-                // FIXED: Conditional border styling based on validation state
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: BorderSide(
@@ -494,6 +515,13 @@ class _BankRegistrationForm extends StatelessWidget {
                                 state.accountNumberError!.isNotEmpty)
                             ? AppTheme.errorRed
                             : Colors.grey.shade300,
+                  ),
+                ),
+                disabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide(
+                    color: AppTheme.successGreen,
+                    width: 2,
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
@@ -522,36 +550,51 @@ class _BankRegistrationForm extends StatelessWidget {
                     width: 2,
                   ),
                 ),
-                // FIXED: Only show error text when there's actually an error AND field is not valid
                 errorText: (state.accountNumberError != null &&
                         state.accountNumberError!.isNotEmpty &&
-                        !state.isAccountNumberValid)
+                        !state.isAccountNumberValid &&
+                        !isAccountVerified)
                     ? state.accountNumberError
                     : null,
-                suffixIcon: state.isAccountNumberValid
+                suffixIcon: isAccountVerified || state.isAccountNumberValid
                     ? Icon(Icons.check_circle, color: AppTheme.successGreen)
                     : null,
               ),
-              onChanged: (value) {
-                context
-                    .read<BankRegistrationCubit>()
-                    .validateAccountNumber(value);
-              },
+              onChanged: isAccountVerified
+                  ? null
+                  : (value) {
+                      context
+                          .read<BankRegistrationCubit>()
+                          .validateAccountNumber(value);
+                    },
               validator: (value) {
-                if (value == null || value.isEmpty) {
+                if (!isAccountVerified && (value == null || value.isEmpty)) {
                   return 'Account number is required';
                 }
                 return null;
               },
             ),
+            if (isAccountVerified) ...[
+              const SizedBox(height: 8),
+              Text(
+                '✓ Account verified and locked for security',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.successGreen,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 
-  // FIXED: IFSC Section with proper border styling
   Widget _buildIfscSection(BuildContext context) {
+    // Check if IFSC verification is complete
+    final bool isIfscVerified = state.isPennyDropSuccessful;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -574,6 +617,7 @@ class _BankRegistrationForm extends StatelessWidget {
             TextFormField(
               controller: ifscController,
               focusNode: ifscFocusNode,
+              enabled: !isIfscVerified, // FIXED: Disable after verification
               textCapitalization: TextCapitalization.characters,
               inputFormatters: [
                 LengthLimitingTextInputFormatter(11),
@@ -581,9 +625,10 @@ class _BankRegistrationForm extends StatelessWidget {
               ],
               decoration: InputDecoration(
                 labelText: 'IFSC Code',
-                hintText: 'Enter 11-character IFSC code',
+                hintText: isIfscVerified
+                    ? 'IFSC verified and locked'
+                    : 'Enter 11-character IFSC code',
                 prefixIcon: const Icon(Icons.business),
-                // FIXED: Conditional border styling for IFSC
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: BorderSide(
@@ -604,6 +649,13 @@ class _BankRegistrationForm extends StatelessWidget {
                                 state.ifscError!.isNotEmpty)
                             ? AppTheme.errorRed
                             : Colors.grey.shade300,
+                  ),
+                ),
+                disabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide(
+                    color: AppTheme.successGreen,
+                    width: 2,
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
@@ -632,10 +684,10 @@ class _BankRegistrationForm extends StatelessWidget {
                     width: 2,
                   ),
                 ),
-                // FIXED: Only show error text when there's actually an error AND field is not valid
                 errorText: (state.ifscError != null &&
                         state.ifscError!.isNotEmpty &&
-                        !state.isIfscValid)
+                        !state.isIfscValid &&
+                        !isIfscVerified)
                     ? state.ifscError
                     : null,
                 suffixIcon: state.isIfscLoading
@@ -647,27 +699,40 @@ class _BankRegistrationForm extends StatelessWidget {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         ),
                       )
-                    : state.isIfscValid
+                    : (isIfscVerified || state.isIfscValid)
                         ? Icon(Icons.check_circle, color: AppTheme.successGreen)
                         : null,
               ),
-              onChanged: (value) {
-                if (value.length == 11) {
-                  context
-                      .read<BankRegistrationCubit>()
-                      .validateIfscCode(value.toUpperCase());
-                }
-              },
+              onChanged: isIfscVerified
+                  ? null
+                  : (value) {
+                      if (value.length == 11) {
+                        context
+                            .read<BankRegistrationCubit>()
+                            .validateIfscCode(value.toUpperCase());
+                      }
+                    },
               validator: (value) {
-                if (value == null || value.isEmpty) {
+                if (!isIfscVerified && (value == null || value.isEmpty)) {
                   return 'IFSC code is required';
                 }
-                if (value.length != 11) {
+                if (!isIfscVerified && value!.length != 11) {
                   return 'IFSC code must be exactly 11 characters';
                 }
                 return null;
               },
             ),
+            if (isIfscVerified) ...[
+              const SizedBox(height: 8),
+              Text(
+                '✓ IFSC verified and locked for security',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.successGreen,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -865,14 +930,14 @@ class _BankRegistrationForm extends StatelessWidget {
                               color: AppTheme.successGreen,
                             ),
                           ),
-                          if (state.pennyDropMessage != null)
-                            Text(
-                              state.pennyDropMessage!,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey[600],
-                              ),
+                          // FIXED: Remove "and debited" from display
+                          Text(
+                            'Account verification successful, ₹1 credited.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey[600],
                             ),
+                          ),
                         ],
                       ),
                     ),

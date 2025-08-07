@@ -1,4 +1,4 @@
-// lib/screens/enhanced_rm_dashboard_screen.dart - UPDATED WITH BANK REGISTRATION AND REMOVED SUMMARY CARD
+// lib/screens/enhanced_rm_dashboard_screen.dart - FIXED WITH BASIC DETAILS SUPPORT
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -13,8 +13,9 @@ import 'add_new_client_screen.dart';
 import 'email_registration_screen.dart';
 import 'pan_verification_screen.dart';
 import 'bank_registration_screen.dart';
+import 'basic_details_screen.dart';
 
-/// Enhanced RM Dashboard Screen with Bank Registration Support
+/// Enhanced RM Dashboard Screen with Bank Registration and Basic Details Support
 class EnhancedRMDashboardScreen extends StatelessWidget {
   const EnhancedRMDashboardScreen({super.key});
 
@@ -244,11 +245,11 @@ class _DashboardContentState extends State<_DashboardContent> {
             // Refreshing indicator
             if (widget.isRefreshing) _buildRefreshingIndicator(),
 
-            // Lead Funnel - UPDATED WITH BANK REGISTRATION
+            // Lead Funnel - UPDATED WITH BASIC DETAILS
             _buildLeadFunnel(context),
             const SizedBox(height: 24),
 
-            // Filter Chips - UPDATED WITH BANK REGISTRATION
+            // Filter Chips - UPDATED WITH BASIC DETAILS
             _buildFilterChips(context),
             const SizedBox(height: 16),
 
@@ -383,21 +384,67 @@ class _DashboardContentState extends State<_DashboardContent> {
     );
   }
 
-  // UPDATED: Lead Conversion Chart - REMOVED SUMMARY CARD
+  // UPDATED: Lead Conversion Chart - WITH BASIC DETAILS
   Widget _buildLeadFunnel(BuildContext context) {
     final totalLeads = widget.data.totalLeads;
     final statusCounts = widget.data.statusDistribution;
 
-    // Define chart data in order - UPDATED WITH BANK REGISTRATION
+    // Define chart data in order - UPDATED WITH BASIC DETAILS
     final chartData = [
-      {'label': 'Total\nLeads', 'count': totalLeads, 'color': AppTheme.primaryBlue, 'status': null},
-      {'label': 'Lead\nCreated', 'count': statusCounts[LeadStatus.pending] ?? 0, 'color': AppTheme.warningOrange, 'status': LeadStatus.pending},
-      {'label': 'Email\nRegistered', 'count': statusCounts[LeadStatus.emailVerified] ?? 0, 'color': Colors.blue, 'status': LeadStatus.emailVerified},
-      {'label': 'PAN\nRegistered', 'count': statusCounts[LeadStatus.panVerified] ?? 0, 'color': Colors.purple, 'status': LeadStatus.panVerified},
-      {'label': 'Bank\nRegistered', 'count': statusCounts[LeadStatus.bankRegistered] ?? 0, 'color': Colors.indigo, 'status': LeadStatus.bankRegistered},
-      {'label': 'Documents\nProgress', 'count': statusCounts[LeadStatus.inProgress] ?? 0, 'color': Colors.teal, 'status': LeadStatus.inProgress},
-      {'label': 'Approved', 'count': statusCounts[LeadStatus.approved] ?? 0, 'color': AppTheme.successGreen, 'status': LeadStatus.approved},
-      {'label': 'Converted', 'count': statusCounts[LeadStatus.converted] ?? 0, 'color': Colors.green[800]!, 'status': LeadStatus.converted},
+      {
+        'label': 'Total\nLeads',
+        'count': totalLeads,
+        'color': AppTheme.primaryBlue,
+        'status': null
+      },
+      {
+        'label': 'Lead\nCreated',
+        'count': statusCounts[LeadStatus.pending] ?? 0,
+        'color': AppTheme.warningOrange,
+        'status': LeadStatus.pending
+      },
+      {
+        'label': 'Email\nRegistered',
+        'count': statusCounts[LeadStatus.emailVerified] ?? 0,
+        'color': Colors.blue,
+        'status': LeadStatus.emailVerified
+      },
+      {
+        'label': 'PAN\nRegistered',
+        'count': statusCounts[LeadStatus.panVerified] ?? 0,
+        'color': Colors.purple,
+        'status': LeadStatus.panVerified
+      },
+      {
+        'label': 'Bank\nRegistered',
+        'count': statusCounts[LeadStatus.bankRegistered] ?? 0,
+        'color': Colors.indigo,
+        'status': LeadStatus.bankRegistered
+      },
+      {
+        'label': 'Basic Details\nCompleted',
+        'count': statusCounts[LeadStatus.basicDetailsCompleted] ?? 0,
+        'color': Colors.teal,
+        'status': LeadStatus.basicDetailsCompleted
+      },
+      {
+        'label': 'Documents\nProgress',
+        'count': statusCounts[LeadStatus.inProgress] ?? 0,
+        'color': Colors.cyan,
+        'status': LeadStatus.inProgress
+      },
+      {
+        'label': 'Approved',
+        'count': statusCounts[LeadStatus.approved] ?? 0,
+        'color': AppTheme.successGreen,
+        'status': LeadStatus.approved
+      },
+      {
+        'label': 'Converted',
+        'count': statusCounts[LeadStatus.converted] ?? 0,
+        'color': Colors.green[800]!,
+        'status': LeadStatus.converted
+      },
     ];
 
     return Card(
@@ -419,10 +466,10 @@ class _DashboardContentState extends State<_DashboardContent> {
               ],
             ),
             const SizedBox(height: 20),
-            
+
             // Chart Container - WITH PERCENTAGE DISPLAY
             Container(
-              height: 300, // Reduced height since we removed summary
+              height: 300,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.grey[50],
@@ -437,14 +484,17 @@ class _DashboardContentState extends State<_DashboardContent> {
                     child: Row(
                       children: chartData.map((data) {
                         final count = data['count'] as int;
-                        final percentage = totalLeads > 0 ? (count / totalLeads) * 100 : 0.0;
-                        
+                        final percentage =
+                            totalLeads > 0 ? (count / totalLeads) * 100 : 0.0;
+
                         return Expanded(
                           child: Center(
                             child: Text(
-                              count > 0 ? '${percentage.toStringAsFixed(0)}%' : '0%',
+                              count > 0
+                                  ? '${percentage.toStringAsFixed(0)}%'
+                                  : '0%',
                               style: TextStyle(
-                                fontSize: 9,
+                                fontSize: 8,
                                 fontWeight: FontWeight.w600,
                                 color: Colors.grey[600],
                               ),
@@ -454,23 +504,23 @@ class _DashboardContentState extends State<_DashboardContent> {
                       }).toList(),
                     ),
                   ),
-                  
+
                   const SizedBox(height: 8),
-                  
-                  // Chart bars - NO PERCENTAGE LABELS ON BARS
+
+                  // Chart bars
                   Expanded(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: chartData.map((data) {
                         final count = data['count'] as int;
-                        final maxHeight = 180.0; // Adjusted for new container height
-                        final barHeight = totalLeads > 0 
-                            ? (count / totalLeads) * maxHeight 
+                        final maxHeight = 180.0;
+                        final barHeight = totalLeads > 0
+                            ? (count / totalLeads) * maxHeight
                             : 0.0;
-                        
+
                         return Expanded(
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 2),
+                            padding: const EdgeInsets.symmetric(horizontal: 1),
                             child: _buildChartBar(
                               height: barHeight.clamp(15.0, maxHeight),
                               count: count,
@@ -482,20 +532,20 @@ class _DashboardContentState extends State<_DashboardContent> {
                       }).toList(),
                     ),
                   ),
-                  
+
                   const SizedBox(height: 16),
-                  
+
                   // Labels
                   Row(
                     children: chartData.map((data) {
                       return Expanded(
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 1),
                           child: Text(
                             data['label'] as String,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              fontSize: 10,
+                              fontSize: 9,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -506,8 +556,6 @@ class _DashboardContentState extends State<_DashboardContent> {
                 ],
               ),
             ),
-            
-            // REMOVED: Summary Stats Card (_buildChartSummary)
           ],
         ),
       ),
@@ -532,7 +580,7 @@ class _DashboardContentState extends State<_DashboardContent> {
             color.withOpacity(0.7),
           ],
         ),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
         boxShadow: [
           BoxShadow(
             color: color.withOpacity(0.3),
@@ -547,14 +595,14 @@ class _DashboardContentState extends State<_DashboardContent> {
           style: const TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.bold,
-            fontSize: 11,
+            fontSize: 10,
           ),
         ),
       ),
     );
   }
 
-  // UPDATED: Filter Chips with Bank Registration
+  // UPDATED: Filter Chips with Basic Details
   Widget _buildFilterChips(BuildContext context) {
     return Card(
       child: Padding(
@@ -573,7 +621,7 @@ class _DashboardContentState extends State<_DashboardContent> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                // Status filters - INCLUDES BANK REGISTRATION
+                // Status filters - INCLUDES BASIC DETAILS
                 ...LeadStatus.values.map((status) {
                   final isSelected = widget.data.selectedStatusFilter == status;
                   return FilterChip(
@@ -790,8 +838,9 @@ class _DashboardContentState extends State<_DashboardContent> {
                             color: Colors.grey[700],
                           ),
                         ),
-                      // NEW: Bank Account Display
-                      if (lead.bankAccountNumber != null && lead.bankAccountNumber!.isNotEmpty)
+                      // Bank Account Display
+                      if (lead.bankAccountNumber != null &&
+                          lead.bankAccountNumber!.isNotEmpty)
                         Text(
                           '🏦 ${lead.formattedBankAccount}',
                           style: TextStyle(
@@ -816,10 +865,12 @@ class _DashboardContentState extends State<_DashboardContent> {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: _getCvlKraColor(lead.cvlKraMode!).withOpacity(0.1),
+                                color: _getCvlKraColor(lead.cvlKraMode!)
+                                    .withOpacity(0.1),
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
-                                  color: _getCvlKraColor(lead.cvlKraMode!).withOpacity(0.3),
+                                  color: _getCvlKraColor(lead.cvlKraMode!)
+                                      .withOpacity(0.3),
                                 ),
                               ),
                               child: Text(
@@ -894,10 +945,11 @@ class _DashboardContentState extends State<_DashboardContent> {
     );
   }
 
-  // UPDATED: Navigation with Bank Registration
-  void _navigateToAppropriateScreen(BuildContext context, ClientLead lead) async {
+  // FIXED: Navigation with Basic Details Support
+  void _navigateToAppropriateScreen(
+      BuildContext context, ClientLead lead) async {
     bool? result;
-    
+
     switch (lead.leadStatus) {
       case LeadStatus.pending:
         result = await Navigator.of(context).push<bool>(
@@ -910,7 +962,7 @@ class _DashboardContentState extends State<_DashboardContent> {
           ),
         );
         break;
-        
+
       case LeadStatus.emailVerified:
         result = await Navigator.of(context).push<bool>(
           MaterialPageRoute(
@@ -923,7 +975,7 @@ class _DashboardContentState extends State<_DashboardContent> {
           ),
         );
         break;
-        
+
       case LeadStatus.panVerified:
         result = await Navigator.of(context).push<bool>(
           MaterialPageRoute(
@@ -936,8 +988,38 @@ class _DashboardContentState extends State<_DashboardContent> {
           ),
         );
         break;
-        
-      default:
+
+      case LeadStatus.bankRegistered:
+        result = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (context) => BasicDetailsScreen(
+              clientLead: lead,
+              mobileNumber: lead.mobileNumber,
+              relationshipType: lead.relationshipType,
+              email: lead.emailAddress ?? '',
+            ),
+          ),
+        );
+        break;
+
+      case LeadStatus.basicDetailsCompleted:
+        // TODO: Navigate to nomination screen (next stage)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content:
+                Text('Basic details completed! Next: Nomination (Coming soon)'),
+            backgroundColor: AppTheme.successGreen,
+          ),
+        );
+        break;
+
+      case LeadStatus.inProgress:
+      case LeadStatus.documentsUploaded:
+      case LeadStatus.esignCompleted:
+      case LeadStatus.approved:
+      case LeadStatus.converted:
+      case LeadStatus.rejected:
+      case LeadStatus.deleted:
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Lead Status: ${lead.leadStatus.displayName}'),
@@ -957,7 +1039,7 @@ class _DashboardContentState extends State<_DashboardContent> {
     }
   }
 
-  // UPDATED: Next Action with Bank Registration
+  // UPDATED: Next Action with Basic Details
   String _getNextAction(ClientLead lead) {
     switch (lead.leadStatus) {
       case LeadStatus.pending:
@@ -967,8 +1049,11 @@ class _DashboardContentState extends State<_DashboardContent> {
       case LeadStatus.panVerified:
         return 'Continue with bank registration';
       case LeadStatus.bankRegistered:
-      case LeadStatus.inProgress:
         return 'Continue with basic details';
+      case LeadStatus.basicDetailsCompleted:
+        return 'Continue with nomination';
+      case LeadStatus.inProgress:
+        return 'Continue with documents';
       case LeadStatus.documentsUploaded:
         return 'Continue with e-signature';
       case LeadStatus.esignCompleted:
@@ -1039,14 +1124,22 @@ class _DashboardContentState extends State<_DashboardContent> {
 
   String _getWeekdayName(int weekday) {
     switch (weekday) {
-      case 1: return 'Mon';
-      case 2: return 'Tue';
-      case 3: return 'Wed';
-      case 4: return 'Thu';
-      case 5: return 'Fri';
-      case 6: return 'Sat';
-      case 7: return 'Sun';
-      default: return '';
+      case 1:
+        return 'Mon';
+      case 2:
+        return 'Tue';
+      case 3:
+        return 'Wed';
+      case 4:
+        return 'Thu';
+      case 5:
+        return 'Fri';
+      case 6:
+        return 'Sat';
+      case 7:
+        return 'Sun';
+      default:
+        return '';
     }
   }
 

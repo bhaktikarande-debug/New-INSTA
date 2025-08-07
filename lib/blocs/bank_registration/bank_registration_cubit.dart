@@ -1,4 +1,4 @@
-// lib/blocs/bank_registration/bank_registration_cubit.dart - Bank Registration Business Logic - FIXED IMPORTS
+// lib/blocs/bank_registration/bank_registration_cubit.dart - FIXED SAVE FUNCTIONALITY
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../models/client_lead_model.dart';
@@ -180,7 +180,7 @@ class BankRegistrationCubit extends Cubit<BankRegistrationState> {
         );
 
         emit(BankRegistrationPennyDropSuccess(
-          message: result.message ?? 'Penny drop verification successful!',
+          message: 'Account verification successful, ₹1 credited.',
           bankDetails: bankDetails,
         ));
 
@@ -281,7 +281,7 @@ class BankRegistrationCubit extends Cubit<BankRegistrationState> {
     ));
   }
 
-  /// Submit bank registration
+  /// Submit bank registration - FIXED VERSION
   void submitBankRegistration() async {
     if (state is! BankRegistrationReady) return;
 
@@ -298,61 +298,97 @@ class BankRegistrationCubit extends Cubit<BankRegistrationState> {
     emit(currentState.copyWith(isSubmitting: true));
 
     try {
-      // Create final bank details
+      // Create bank registration data for database update
+      final now = DateTime.now();
+      final bankUpdateData = {
+        'lead_status': LeadStatus.bankRegistered.name,
+        'bank_account_number': currentState.validatedAccountNumber!,
+        'ifsc_code': currentState.validatedIfscCode!,
+        'bank_name': currentState.ifscDetails!.bankName,
+        'settlement_frequency':
+            currentState.selectedSettlementFrequency?.name ??
+                SettlementFrequency.quarterly.name,
+        'penny_drop_status':
+            currentState.pennyDropStatus?.name ?? PennyDropStatus.success.name,
+        'penny_drop_attempts': currentState.pennyDropAttempts,
+        'bank_registered_at': now.toIso8601String(),
+        'updated_at': now.toIso8601String(),
+      };
+
+      // Print debug info to help troubleshoot
+      print('Bank Registration Debug Info:');
+      print('Lead ID: ${currentState.clientLead.id}');
+      print('Update data: $bankUpdateData');
+
+      // Update the client lead in database
+      await _supabaseService.updateClientLead(
+        currentState.clientLead.id,
+        bankUpdateData,
+      );
+
+      // Create final bank details object
       final bankDetails = BankDetails(
         accountNumber: currentState.validatedAccountNumber!,
         ifscCode: currentState.validatedIfscCode!,
         bankName: currentState.ifscDetails!.bankName,
         branchName: currentState.ifscDetails!.branchName,
-        settlementFrequency: currentState.selectedSettlementFrequency,
-        pennyDropStatus: currentState.pennyDropStatus,
+        settlementFrequency: currentState.selectedSettlementFrequency ??
+            SettlementFrequency.quarterly,
+        pennyDropStatus:
+            currentState.pennyDropStatus ?? PennyDropStatus.success,
         pennyDropAttempts: currentState.pennyDropAttempts,
         pennyDropMessage: currentState.pennyDropMessage,
       );
 
-      // Update lead with bank registration using the proper method signature
-      final updatedLead = await _supabaseService.updateClientLeadWithStage(
-        currentState.clientLead.id,
-        LeadStatus.bankRegistered,
-      );
-
-      // Also update bank-specific fields using the regular update method
-      await _supabaseService.updateClientLead(
-        currentState.clientLead.id,
-        {
-          'bank_account_number': bankDetails.accountNumber,
-          'ifsc_code': bankDetails.ifscCode,
-          'bank_name': bankDetails.bankName,
-          'settlement_frequency': bankDetails.settlementFrequency.name,
-          'penny_drop_status': bankDetails.pennyDropStatus.name,
-          'penny_drop_attempts': bankDetails.pennyDropAttempts,
-          'bank_registered_at': DateTime.now().toIso8601String(),
-        },
-      );
-
-      // Create the final updated lead object for the success state
-      final finalUpdatedLead = currentState.clientLead.copyWithStageUpdate(
+      // Create the updated lead object using copyWithStageUpdate
+      final updatedLead = currentState.clientLead.copyWithStageUpdate(
         newStatus: LeadStatus.bankRegistered,
-        bankAccountNumber: bankDetails.accountNumber,
-        ifscCode: bankDetails.ifscCode,
-        bankName: bankDetails.bankName,
-        settlementFrequency: bankDetails.settlementFrequency,
-        pennyDropStatus: bankDetails.pennyDropStatus,
-        pennyDropAttempts: bankDetails.pennyDropAttempts,
+        bankAccountNumber: currentState.validatedAccountNumber!,
+        ifscCode: currentState.validatedIfscCode!,
+        bankName: currentState.ifscDetails!.bankName,
+        settlementFrequency: currentState.selectedSettlementFrequency ??
+            SettlementFrequency.quarterly,
+        pennyDropStatus:
+            currentState.pennyDropStatus ?? PennyDropStatus.success,
+        pennyDropAttempts: currentState.pennyDropAttempts,
       );
+
+      print('Bank registration successful for lead: ${updatedLead.id}');
 
       emit(BankRegistrationSuccess(
         message: 'Bank registration completed successfully!',
         bankDetails: bankDetails,
-        updatedLead: finalUpdatedLead,
+        updatedLead: updatedLead,
       ));
-    } catch (e) {
+    } catch (e, stackTrace) {
+      // Enhanced error logging
+      print('Bank registration error: $e');
+      print('Stack trace: $stackTrace');
+
+      // Provide more specific error message based on the error type
+      String errorMessage =
+          'Failed to save bank registration. Please try again.';
+
+      if (e.toString().contains('network') ||
+          e.toString().contains('connection')) {
+        errorMessage =
+            'Network error. Please check your connection and try again.';
+      } else if (e.toString().contains('validation') ||
+          e.toString().contains('constraint')) {
+        errorMessage =
+            'Data validation error. Please check your inputs and try again.';
+      } else if (e.toString().contains('timeout')) {
+        errorMessage = 'Request timeout. Please try again.';
+      }
+
       emit(BankRegistrationError(
-        message: 'Failed to save bank registration. Please try again.',
+        message: errorMessage,
       ));
 
-      // Return to ready state
-      emit(currentState.copyWith(isSubmitting: false));
+      // Return to ready state with error cleared
+      emit(currentState.copyWith(
+        isSubmitting: false,
+      ));
     }
   }
 
