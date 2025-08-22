@@ -1470,7 +1470,7 @@ class _PanVerificationContentState extends State<_PanVerificationContent> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '• ABCPD1234F (Success + CVL) • CVLKR1234A (CVL Mode) • DUPPP1234D (Duplicate) • DEBRP1234F (Debarred) • MINRP1234M (Minor)',
+                    '• ABCPD1234F (Success + CVL) • CVLKR1234A (CVL Mode) • DUPPP1234D (Duplicate) • DEBRP1234F (Debarred) • MINRP1234fM (Minor)',
                     style: TextStyle(
                       fontSize: 12,
                       color: Colors.grey[700],

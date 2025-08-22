@@ -8,6 +8,7 @@ import '../blocs/basic_details/basic_details_state.dart';
 import '../models/client_lead_model.dart';
 import '../models/relationship_type.dart';
 import '../config/app_theme.dart';
+import 'nomination_screen.dart'; // ADDED: Import nomination screen
 
 /// Basic Details Screen - Fixed Navigation to Nomination
 class BasicDetailsScreen extends StatelessWidget {
@@ -111,7 +112,7 @@ class _BasicDetailsViewState extends State<_BasicDetailsView> {
     );
   }
 
-  /// Navigate to Nomination Screen or Dashboard
+  /// Navigate to Nomination Screen - FIXED: Proper navigation
   void _navigateToNomination(BuildContext context, ClientLead updatedLead) {
     // Show success message first
     showDialog(
@@ -157,21 +158,19 @@ class _BasicDetailsViewState extends State<_BasicDetailsView> {
               onPressed: () {
                 Navigator.of(context).pop(); // Close dialog
 
-                // TEMPORARY: Go back to dashboard until nomination screen is ready
-                // Replace this with navigation to nomination screen when available
-                Navigator.of(context).popUntil((route) => route.isFirst);
-
-                // TODO: Replace above line with nomination navigation:
-                // Navigator.of(context).pushReplacement(
-                //   MaterialPageRoute(
-                //     builder: (context) => NominationScreen(
-                //       clientLead: updatedLead,
-                //       mobileNumber: updatedLead.mobileNumber,
-                //       relationshipType: updatedLead.relationshipType,
-                //       email: updatedLead.emailAddress ?? '',
-                //     ),
-                //   ),
-                // );
+                // FIXED: Navigate to nomination screen
+                print(
+                    '🎯 Navigating to nomination screen with updated lead: ${updatedLead.id}');
+                Navigator.of(context).pushReplacement(
+                  MaterialPageRoute(
+                    builder: (context) => NominationScreen(
+                      clientLead: updatedLead,
+                      mobileNumber: updatedLead.mobileNumber,
+                      relationshipType: updatedLead.relationshipType,
+                      email: updatedLead.emailAddress ?? '',
+                    ),
+                  ),
+                );
               },
               child: const Text('Continue'),
             ),
