@@ -1,20 +1,24 @@
-// lib/models/client_lead_model.dart - ENHANCED WITH BASIC DETAILS
+// lib/models/client_lead_model.dart - ENHANCED WITH CLIENT PREVIEW STAGE + ADDRESS & CONTRACT NOTE
 
-import 'package:flutter/material.dart';
 import 'package:equatable/equatable.dart';
 import 'package:uuid/uuid.dart';
 import 'relationship_type.dart';
 import '../blocs/pan_verification/pan_verification_state.dart' show CvlKraMode;
 
-/// Lead Status Enumeration with Display Names
+/// Lead Status Enumeration with Display Names - UPDATED WITH CLIENT PREVIEW
 enum LeadStatus {
   pending('pending', 'Lead Created'),
   emailVerified('emailVerified', 'Email Registered'),
   panVerified('panVerified', 'Pan Registered'),
   bankRegistered('bankRegistered', 'Bank Registered'),
   basicDetailsCompleted('basicDetailsCompleted', 'Basic Details Completed'),
+  nominationCompleted('nominationCompleted', 'Nomination Completed'),
+  nomineesRegistered('nomineesRegistered', 'Nominees Registered'),
+  segmentSelected('segmentSelected', 'Segment Selected'),
+  previewCompleted('previewCompleted', 'Preview Completed'),
   inProgress('inProgress', 'Documents in Progress'),
   documentsUploaded('documentsUploaded', 'Documents Uploaded'),
+  clientPreview('clientPreview', 'Client Preview'), // NEW STAGE
   esignCompleted('esignCompleted', 'E-sign Completed'),
   approved('approved', 'Approved'),
   converted('converted', 'Converted'),
@@ -30,6 +34,84 @@ enum LeadStatus {
     return LeadStatus.values.firstWhere(
       (status) => status.name == name,
       orElse: () => LeadStatus.pending,
+    );
+  }
+}
+
+/// DP Type Enumeration
+enum DpType {
+  cdsl('cdsl', 'CDSL (Default)'),
+  nsdl('nsdl', 'NSDL');
+
+  const DpType(this.name, this.displayName);
+
+  final String name;
+  final String displayName;
+
+  static DpType fromString(String name) {
+    return DpType.values.firstWhere(
+      (type) => type.name == name,
+      orElse: () => DpType.cdsl,
+    );
+  }
+}
+
+/// Trading Segment Enumeration - UPDATED WITH SEBI MTF
+enum TradingSegment {
+  cash('cash', 'Cash'),
+  mutualFunds('mutualFunds', 'Mutual Funds'),
+  slm('slm', 'SLM'),
+  ddpi('ddpi', 'DDPI'),
+  commodity('commodity', 'Commodity'),
+  currency('currency', 'Currency'),
+  equityFno('equityFno', 'Equity F&O'),
+  sebiMtf('sebiMtf', 'SEBI MTF'); // NEW
+
+  const TradingSegment(this.name, this.displayName);
+
+  final String name;
+  final String displayName;
+
+  static TradingSegment fromString(String name) {
+    return TradingSegment.values.firstWhere(
+      (segment) => segment.name == name,
+      orElse: () => TradingSegment.cash,
+    );
+  }
+
+  static List<TradingSegment> get defaultSegments => [
+        TradingSegment.cash,
+        TradingSegment.mutualFunds,
+        TradingSegment.slm,
+        TradingSegment.ddpi,
+      ];
+
+  static List<TradingSegment> get derivativeSegments => [
+        TradingSegment.commodity,
+        TradingSegment.currency,
+        TradingSegment.equityFno,
+      ];
+
+  static List<TradingSegment> get mtfSegments => [
+        TradingSegment.sebiMtf, // NEW
+      ];
+}
+
+/// Brokerage Plan Enumeration
+enum BrokeragePlan {
+  premium('premium', 'Premium Plan'),
+  standard('standard', 'Standard Plan'),
+  basic('basic', 'Basic Plan');
+
+  const BrokeragePlan(this.name, this.displayName);
+
+  final String name;
+  final String displayName;
+
+  static BrokeragePlan fromString(String name) {
+    return BrokeragePlan.values.firstWhere(
+      (plan) => plan.name == name,
+      orElse: () => BrokeragePlan.standard,
     );
   }
 }
@@ -96,9 +178,7 @@ enum Gender {
 /// Marital Status Enumeration
 enum MaritalStatus {
   single('single', 'Single'),
-  married('married', 'Married'),
-  divorced('divorced', 'Divorced'),
-  widowed('widowed', 'Widowed');
+  married('married', 'Married');
 
   const MaritalStatus(this.name, this.displayName);
 
@@ -203,7 +283,61 @@ enum Education {
   }
 }
 
-/// Client Lead Model with Basic Details
+/// Nomination Status Enumeration
+enum NominationStatus {
+  optedOut('optedOut', 'Opted Out'),
+  optedIn('optedIn', 'Opted In');
+
+  const NominationStatus(this.name, this.displayName);
+
+  final String name;
+  final String displayName;
+
+  static NominationStatus fromString(String name) {
+    return NominationStatus.values.firstWhere(
+      (status) => status.name == name,
+      orElse: () => NominationStatus.optedOut,
+    );
+  }
+}
+
+/// DP Statement Display Option Enumeration
+enum DpStatementDisplay {
+  showNames('showNames', 'Show Nominee Names'),
+  showOptInOnly('showOptInOnly', 'Show "Nominee Opt In - Yes"');
+
+  const DpStatementDisplay(this.name, this.displayName);
+
+  final String name;
+  final String displayName;
+
+  static DpStatementDisplay fromString(String name) {
+    return DpStatementDisplay.values.firstWhere(
+      (option) => option.name == name,
+      orElse: () => DpStatementDisplay.showOptInOnly,
+    );
+  }
+}
+
+/// Contract Note Mode Enumeration - NEW
+enum ContractNoteMode {
+  electronic('electronic', 'Electronic'),
+  physical('physical', 'Physical');
+
+  const ContractNoteMode(this.name, this.displayName);
+
+  final String name;
+  final String displayName;
+
+  static ContractNoteMode fromString(String name) {
+    return ContractNoteMode.values.firstWhere(
+      (mode) => mode.name == name,
+      orElse: () => ContractNoteMode.electronic,
+    );
+  }
+}
+
+/// Client Lead Model with Client Preview Support + Address & Contract Note
 class ClientLead extends Equatable {
   final String id;
   final String mobileNumber;
@@ -221,19 +355,28 @@ class ClientLead extends Equatable {
   final DateTime createdAt;
   final DateTime updatedAt;
 
-  // Stage-specific timestamps
+  // Stage-specific timestamps - UPDATED WITH CLIENT PREVIEW
   final DateTime? leadCreatedAt;
   final DateTime? emailRegisteredAt;
   final DateTime? panRegisteredAt;
   final DateTime? bankRegisteredAt;
   final DateTime? basicDetailsCompletedAt;
+  final DateTime? nominationCompletedAt;
+  final DateTime? nomineesRegisteredAt;
+  final DateTime? segmentSelectedAt;
+  final DateTime? previewCompletedAt;
   final DateTime? documentsUploadedAt;
+  final DateTime? clientPreviewAt; // NEW TIMESTAMP
   final DateTime? esignCompletedAt;
   final DateTime? approvedAt;
   final DateTime? convertedAt;
 
   // CVL KRA Mode
   final CvlKraMode? cvlKraMode;
+
+  // NEW: Address Fields
+  final String? cvlKraAddress; // CVL KRA address
+  final String? digilockerAddress; // DIGILOCKER address
 
   // Bank Registration Fields
   final String? bankAccountNumber;
@@ -243,19 +386,38 @@ class ClientLead extends Equatable {
   final PennyDropStatus? pennyDropStatus;
   final int? pennyDropAttempts;
 
-  // Basic Details Fields - NEW
+  // Basic Details Fields
   final String? firstName;
   final String? middleName;
   final String? lastName;
   final Gender? gender;
   final String? motherName;
   final MaritalStatus? maritalStatus;
-  final String? aadhaarLast4;
   final bool? politicalExposed;
   final TradingExperience? tradingExperience;
   final AnnualIncome? annualIncome;
   final SourceOfIncome? sourceOfIncome;
   final Education? education;
+
+  // NEW: Contract Note Field
+  final String? contractNoteMode; // Electronic/Physical
+
+  // Nomination Fields
+  final NominationStatus? nominationStatus;
+  final DpStatementDisplay? dpStatementDisplay;
+  final int? totalNominees;
+  final double? totalNominationPercentage;
+
+  // Segment Selection Fields - UPDATED WITH DP TARIFF AND SEBI MTF
+  final DpType? dpType;
+  final String? dpTariff; // NEW
+  final List<String>? selectedSegments;
+  final bool? derivativeSegmentsSelected;
+  final bool? sebiMtfSelected; // NEW
+  final double? sebiMtfRate; // NEW
+  final String? aiRecommendedBrokerage;
+  final String? selectedBrokerage;
+  final bool? incomeProofRequired;
 
   const ClientLead({
     required this.id,
@@ -276,11 +438,18 @@ class ClientLead extends Equatable {
     this.panRegisteredAt,
     this.bankRegisteredAt,
     this.basicDetailsCompletedAt,
+    this.nominationCompletedAt,
+    this.nomineesRegisteredAt,
+    this.segmentSelectedAt,
+    this.previewCompletedAt,
     this.documentsUploadedAt,
+    this.clientPreviewAt, // NEW FIELD
     this.esignCompletedAt,
     this.approvedAt,
     this.convertedAt,
     this.cvlKraMode,
+    this.cvlKraAddress, // NEW FIELD
+    this.digilockerAddress, // NEW FIELD
     this.bankAccountNumber,
     this.ifscCode,
     this.bankName,
@@ -293,12 +462,25 @@ class ClientLead extends Equatable {
     this.gender,
     this.motherName,
     this.maritalStatus,
-    this.aadhaarLast4,
     this.politicalExposed,
     this.tradingExperience,
     this.annualIncome,
     this.sourceOfIncome,
     this.education,
+    this.contractNoteMode, // NEW FIELD
+    this.nominationStatus,
+    this.dpStatementDisplay,
+    this.totalNominees,
+    this.totalNominationPercentage,
+    this.dpType,
+    this.dpTariff,
+    this.selectedSegments,
+    this.derivativeSegmentsSelected,
+    this.sebiMtfSelected,
+    this.sebiMtfRate,
+    this.aiRecommendedBrokerage,
+    this.selectedBrokerage,
+    this.incomeProofRequired,
   });
 
   /// Create new client lead with automatic timestamps
@@ -321,16 +503,22 @@ class ClientLead extends Equatable {
       createdAt: now,
       updatedAt: now,
       leadCreatedAt: now,
+      contractNoteMode: 'Electronic', // NEW: Default to Electronic
     );
   }
 
-  /// Get the most recent stage timestamp for display
+  /// Get the most recent stage timestamp for display - UPDATED WITH CLIENT PREVIEW
   DateTime get mostRecentStageTimestamp {
     final timestamps = [
       convertedAt,
       approvedAt,
       esignCompletedAt,
+      clientPreviewAt, // NEW TIMESTAMP
       documentsUploadedAt,
+      previewCompletedAt,
+      segmentSelectedAt,
+      nomineesRegisteredAt,
+      nominationCompletedAt,
       basicDetailsCompletedAt,
       bankRegisteredAt,
       panRegisteredAt,
@@ -344,13 +532,18 @@ class ClientLead extends Equatable {
     return updatedAt;
   }
 
-  /// Get stage description for the most recent timestamp
+  /// Get stage description for the most recent timestamp - UPDATED WITH CLIENT PREVIEW
   String get stageDescription {
     final mostRecent = mostRecentStageTimestamp;
     if (convertedAt == mostRecent) return 'Converted';
     if (approvedAt == mostRecent) return 'Approved';
     if (esignCompletedAt == mostRecent) return 'E-sign Completed';
+    if (clientPreviewAt == mostRecent) return 'Client Preview'; // NEW
     if (documentsUploadedAt == mostRecent) return 'Documents Uploaded';
+    if (previewCompletedAt == mostRecent) return 'Preview Completed';
+    if (segmentSelectedAt == mostRecent) return 'Segment Selected';
+    if (nomineesRegisteredAt == mostRecent) return 'Nominees Registered';
+    if (nominationCompletedAt == mostRecent) return 'Nomination Completed';
     if (basicDetailsCompletedAt == mostRecent) return 'Basic Details Completed';
     if (bankRegisteredAt == mostRecent) return 'Bank Registered';
     if (panRegisteredAt == mostRecent) return 'PAN Registered';
@@ -359,7 +552,43 @@ class ClientLead extends Equatable {
     return 'Updated';
   }
 
-  /// Copy with method for updating lead
+  /// Get selected segments display text - UPDATED WITH SEBI MTF
+  String get segmentsDisplayText {
+    if (selectedSegments == null || selectedSegments!.isEmpty) {
+      return 'No segments selected';
+    }
+
+    final segments = selectedSegments!.map((segmentName) {
+      final segment = TradingSegment.fromString(segmentName);
+      return segment.displayName;
+    }).toList();
+
+    if (segments.length <= 3) {
+      return segments.join(', ');
+    } else {
+      return '${segments.take(2).join(', ')} +${segments.length - 2} more';
+    }
+  }
+
+  /// Get DP type display text
+  String get dpTypeDisplayText {
+    return dpType?.displayName ?? 'Not selected';
+  }
+
+  /// Get DP tariff display text - NEW
+  String get dpTariffDisplayText {
+    return dpTariff ?? 'T_30';
+  }
+
+  /// Get SEBI MTF rate display text - NEW
+  String get sebiMtfRateDisplayText {
+    if (sebiMtfSelected == true && sebiMtfRate != null) {
+      return '${sebiMtfRate!.toStringAsFixed(1)}%';
+    }
+    return 'Not applicable';
+  }
+
+  /// Copy with method for updating lead - UPDATED WITH NEW FIELDS
   ClientLead copyWith({
     String? id,
     String? mobileNumber,
@@ -379,11 +608,18 @@ class ClientLead extends Equatable {
     DateTime? panRegisteredAt,
     DateTime? bankRegisteredAt,
     DateTime? basicDetailsCompletedAt,
+    DateTime? nominationCompletedAt,
+    DateTime? nomineesRegisteredAt,
+    DateTime? segmentSelectedAt,
+    DateTime? previewCompletedAt,
     DateTime? documentsUploadedAt,
+    DateTime? clientPreviewAt, // NEW PARAMETER
     DateTime? esignCompletedAt,
     DateTime? approvedAt,
     DateTime? convertedAt,
     CvlKraMode? cvlKraMode,
+    String? cvlKraAddress, // NEW PARAMETER
+    String? digilockerAddress, // NEW PARAMETER
     String? bankAccountNumber,
     String? ifscCode,
     String? bankName,
@@ -402,6 +638,20 @@ class ClientLead extends Equatable {
     AnnualIncome? annualIncome,
     SourceOfIncome? sourceOfIncome,
     Education? education,
+    String? contractNoteMode, // NEW PARAMETER
+    NominationStatus? nominationStatus,
+    DpStatementDisplay? dpStatementDisplay,
+    int? totalNominees,
+    double? totalNominationPercentage,
+    DpType? dpType,
+    String? dpTariff,
+    List<String>? selectedSegments,
+    bool? derivativeSegmentsSelected,
+    bool? sebiMtfSelected,
+    double? sebiMtfRate,
+    String? aiRecommendedBrokerage,
+    String? selectedBrokerage,
+    bool? incomeProofRequired,
   }) {
     return ClientLead(
       id: id ?? this.id,
@@ -425,11 +675,20 @@ class ClientLead extends Equatable {
       bankRegisteredAt: bankRegisteredAt ?? this.bankRegisteredAt,
       basicDetailsCompletedAt:
           basicDetailsCompletedAt ?? this.basicDetailsCompletedAt,
+      nominationCompletedAt:
+          nominationCompletedAt ?? this.nominationCompletedAt,
+      nomineesRegisteredAt: nomineesRegisteredAt ?? this.nomineesRegisteredAt,
+      segmentSelectedAt: segmentSelectedAt ?? this.segmentSelectedAt,
+      previewCompletedAt: previewCompletedAt ?? this.previewCompletedAt,
       documentsUploadedAt: documentsUploadedAt ?? this.documentsUploadedAt,
+      clientPreviewAt: clientPreviewAt ?? this.clientPreviewAt, // NEW FIELD
       esignCompletedAt: esignCompletedAt ?? this.esignCompletedAt,
       approvedAt: approvedAt ?? this.approvedAt,
       convertedAt: convertedAt ?? this.convertedAt,
       cvlKraMode: cvlKraMode ?? this.cvlKraMode,
+      cvlKraAddress: cvlKraAddress ?? this.cvlKraAddress, // NEW FIELD
+      digilockerAddress:
+          digilockerAddress ?? this.digilockerAddress, // NEW FIELD
       bankAccountNumber: bankAccountNumber ?? this.bankAccountNumber,
       ifscCode: ifscCode ?? this.ifscCode,
       bankName: bankName ?? this.bankName,
@@ -442,16 +701,32 @@ class ClientLead extends Equatable {
       gender: gender ?? this.gender,
       motherName: motherName ?? this.motherName,
       maritalStatus: maritalStatus ?? this.maritalStatus,
-      aadhaarLast4: aadhaarLast4 ?? this.aadhaarLast4,
       politicalExposed: politicalExposed ?? this.politicalExposed,
       tradingExperience: tradingExperience ?? this.tradingExperience,
       annualIncome: annualIncome ?? this.annualIncome,
       sourceOfIncome: sourceOfIncome ?? this.sourceOfIncome,
       education: education ?? this.education,
+      contractNoteMode: contractNoteMode ?? this.contractNoteMode, // NEW FIELD
+      nominationStatus: nominationStatus ?? this.nominationStatus,
+      dpStatementDisplay: dpStatementDisplay ?? this.dpStatementDisplay,
+      totalNominees: totalNominees ?? this.totalNominees,
+      totalNominationPercentage:
+          totalNominationPercentage ?? this.totalNominationPercentage,
+      dpType: dpType ?? this.dpType,
+      dpTariff: dpTariff ?? this.dpTariff,
+      selectedSegments: selectedSegments ?? this.selectedSegments,
+      derivativeSegmentsSelected:
+          derivativeSegmentsSelected ?? this.derivativeSegmentsSelected,
+      sebiMtfSelected: sebiMtfSelected ?? this.sebiMtfSelected,
+      sebiMtfRate: sebiMtfRate ?? this.sebiMtfRate,
+      aiRecommendedBrokerage:
+          aiRecommendedBrokerage ?? this.aiRecommendedBrokerage,
+      selectedBrokerage: selectedBrokerage ?? this.selectedBrokerage,
+      incomeProofRequired: incomeProofRequired ?? this.incomeProofRequired,
     );
   }
 
-  /// Copy with stage timestamp update
+  /// Copy with stage timestamp update - UPDATED WITH NEW FIELDS
   ClientLead copyWithStageUpdate({
     required LeadStatus newStatus,
     String? emailAddress,
@@ -460,6 +735,8 @@ class ClientLead extends Equatable {
     String? dateOfBirth,
     String? notes,
     CvlKraMode? cvlKraMode,
+    String? cvlKraAddress, // NEW PARAMETER
+    String? digilockerAddress, // NEW PARAMETER
     String? bankAccountNumber,
     String? ifscCode,
     String? bankName,
@@ -478,6 +755,20 @@ class ClientLead extends Equatable {
     AnnualIncome? annualIncome,
     SourceOfIncome? sourceOfIncome,
     Education? education,
+    String? contractNoteMode, // NEW PARAMETER
+    NominationStatus? nominationStatus,
+    DpStatementDisplay? dpStatementDisplay,
+    int? totalNominees,
+    double? totalNominationPercentage,
+    DpType? dpType,
+    String? dpTariff,
+    List<String>? selectedSegments,
+    bool? derivativeSegmentsSelected,
+    bool? sebiMtfSelected,
+    double? sebiMtfRate,
+    String? aiRecommendedBrokerage,
+    String? selectedBrokerage,
+    bool? incomeProofRequired,
   }) {
     final now = DateTime.now();
 
@@ -489,6 +780,9 @@ class ClientLead extends Equatable {
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
       notes: notes ?? this.notes,
       cvlKraMode: cvlKraMode ?? this.cvlKraMode,
+      cvlKraAddress: cvlKraAddress ?? this.cvlKraAddress, // NEW FIELD
+      digilockerAddress:
+          digilockerAddress ?? this.digilockerAddress, // NEW FIELD
       bankAccountNumber: bankAccountNumber ?? this.bankAccountNumber,
       ifscCode: ifscCode ?? this.ifscCode,
       bankName: bankName ?? this.bankName,
@@ -501,12 +795,28 @@ class ClientLead extends Equatable {
       gender: gender ?? this.gender,
       motherName: motherName ?? this.motherName,
       maritalStatus: maritalStatus ?? this.maritalStatus,
-      aadhaarLast4: aadhaarLast4 ?? this.aadhaarLast4,
       politicalExposed: politicalExposed ?? this.politicalExposed,
       tradingExperience: tradingExperience ?? this.tradingExperience,
       annualIncome: annualIncome ?? this.annualIncome,
       sourceOfIncome: sourceOfIncome ?? this.sourceOfIncome,
       education: education ?? this.education,
+      contractNoteMode: contractNoteMode ?? this.contractNoteMode, // NEW FIELD
+      nominationStatus: nominationStatus ?? this.nominationStatus,
+      dpStatementDisplay: dpStatementDisplay ?? this.dpStatementDisplay,
+      totalNominees: totalNominees ?? this.totalNominees,
+      totalNominationPercentage:
+          totalNominationPercentage ?? this.totalNominationPercentage,
+      dpType: dpType ?? this.dpType,
+      dpTariff: dpTariff ?? this.dpTariff,
+      selectedSegments: selectedSegments ?? this.selectedSegments,
+      derivativeSegmentsSelected:
+          derivativeSegmentsSelected ?? this.derivativeSegmentsSelected,
+      sebiMtfSelected: sebiMtfSelected ?? this.sebiMtfSelected,
+      sebiMtfRate: sebiMtfRate ?? this.sebiMtfRate,
+      aiRecommendedBrokerage:
+          aiRecommendedBrokerage ?? this.aiRecommendedBrokerage,
+      selectedBrokerage: selectedBrokerage ?? this.selectedBrokerage,
+      incomeProofRequired: incomeProofRequired ?? this.incomeProofRequired,
       updatedAt: now,
       emailRegisteredAt: newStatus == LeadStatus.emailVerified
           ? (emailRegisteredAt ?? now)
@@ -514,21 +824,74 @@ class ClientLead extends Equatable {
       panRegisteredAt: (newStatus == LeadStatus.panVerified ||
               newStatus == LeadStatus.bankRegistered ||
               newStatus == LeadStatus.basicDetailsCompleted ||
-              newStatus == LeadStatus.inProgress)
+              newStatus == LeadStatus.nominationCompleted ||
+              newStatus == LeadStatus.nomineesRegistered ||
+              newStatus == LeadStatus.segmentSelected ||
+              newStatus == LeadStatus.previewCompleted ||
+              newStatus == LeadStatus.inProgress ||
+              newStatus == LeadStatus.documentsUploaded ||
+              newStatus == LeadStatus.clientPreview)
           ? (panRegisteredAt ?? now)
           : panRegisteredAt,
       bankRegisteredAt: (newStatus == LeadStatus.bankRegistered ||
               newStatus == LeadStatus.basicDetailsCompleted ||
-              newStatus == LeadStatus.inProgress)
+              newStatus == LeadStatus.nominationCompleted ||
+              newStatus == LeadStatus.nomineesRegistered ||
+              newStatus == LeadStatus.segmentSelected ||
+              newStatus == LeadStatus.previewCompleted ||
+              newStatus == LeadStatus.inProgress ||
+              newStatus == LeadStatus.documentsUploaded ||
+              newStatus == LeadStatus.clientPreview)
           ? (bankRegisteredAt ?? now)
           : bankRegisteredAt,
       basicDetailsCompletedAt: (newStatus == LeadStatus.basicDetailsCompleted ||
-              newStatus == LeadStatus.inProgress)
+              newStatus == LeadStatus.nominationCompleted ||
+              newStatus == LeadStatus.nomineesRegistered ||
+              newStatus == LeadStatus.segmentSelected ||
+              newStatus == LeadStatus.previewCompleted ||
+              newStatus == LeadStatus.inProgress ||
+              newStatus == LeadStatus.documentsUploaded ||
+              newStatus == LeadStatus.clientPreview)
           ? (basicDetailsCompletedAt ?? now)
           : basicDetailsCompletedAt,
-      documentsUploadedAt: newStatus == LeadStatus.documentsUploaded
+      nominationCompletedAt: (newStatus == LeadStatus.nominationCompleted ||
+              newStatus == LeadStatus.nomineesRegistered ||
+              newStatus == LeadStatus.segmentSelected ||
+              newStatus == LeadStatus.previewCompleted ||
+              newStatus == LeadStatus.inProgress ||
+              newStatus == LeadStatus.documentsUploaded ||
+              newStatus == LeadStatus.clientPreview)
+          ? (nominationCompletedAt ?? now)
+          : nominationCompletedAt,
+      nomineesRegisteredAt: (newStatus == LeadStatus.nomineesRegistered ||
+              newStatus == LeadStatus.segmentSelected ||
+              newStatus == LeadStatus.previewCompleted ||
+              newStatus == LeadStatus.inProgress ||
+              newStatus == LeadStatus.documentsUploaded ||
+              newStatus == LeadStatus.clientPreview)
+          ? (nomineesRegisteredAt ?? now)
+          : nomineesRegisteredAt,
+      segmentSelectedAt: (newStatus == LeadStatus.segmentSelected ||
+              newStatus == LeadStatus.previewCompleted ||
+              newStatus == LeadStatus.inProgress ||
+              newStatus == LeadStatus.documentsUploaded ||
+              newStatus == LeadStatus.clientPreview)
+          ? (segmentSelectedAt ?? now)
+          : segmentSelectedAt,
+      previewCompletedAt: (newStatus == LeadStatus.previewCompleted ||
+              newStatus == LeadStatus.inProgress ||
+              newStatus == LeadStatus.documentsUploaded ||
+              newStatus == LeadStatus.clientPreview)
+          ? (previewCompletedAt ?? now)
+          : previewCompletedAt,
+      documentsUploadedAt: (newStatus == LeadStatus.documentsUploaded ||
+              newStatus == LeadStatus.clientPreview)
           ? (documentsUploadedAt ?? now)
           : documentsUploadedAt,
+      clientPreviewAt:
+          newStatus == LeadStatus.clientPreview // NEW TIMESTAMP UPDATE
+              ? (clientPreviewAt ?? now)
+              : clientPreviewAt,
       esignCompletedAt: newStatus == LeadStatus.esignCompleted
           ? (esignCompletedAt ?? now)
           : esignCompletedAt,
@@ -540,7 +903,7 @@ class ClientLead extends Equatable {
     );
   }
 
-  /// Convert to JSON for database storage
+  /// Convert to JSON for database storage - UPDATED WITH NEW FIELDS
   Map<String, dynamic> toJson() {
     return {
       'id': id,
@@ -561,11 +924,19 @@ class ClientLead extends Equatable {
       'pan_registered_at': panRegisteredAt?.toIso8601String(),
       'bank_registered_at': bankRegisteredAt?.toIso8601String(),
       'basic_details_completed_at': basicDetailsCompletedAt?.toIso8601String(),
+      'nomination_completed_at': nominationCompletedAt?.toIso8601String(),
+      'nominees_registered_at': nomineesRegisteredAt?.toIso8601String(),
+      'segment_selected_at': segmentSelectedAt?.toIso8601String(),
+      'preview_completed_at': previewCompletedAt?.toIso8601String(),
       'documents_uploaded_at': documentsUploadedAt?.toIso8601String(),
+      'client_preview_at': clientPreviewAt?.toIso8601String(), // NEW FIELD
       'esign_completed_at': esignCompletedAt?.toIso8601String(),
       'approved_at': approvedAt?.toIso8601String(),
       'converted_at': convertedAt?.toIso8601String(),
       'cvl_kra_mode': cvlKraMode?.name,
+      // NEW: Address Fields
+      'cvl_kra_address': cvlKraAddress,
+      'digilocker_address': digilockerAddress,
       'bank_account_number': bankAccountNumber,
       'ifsc_code': ifscCode,
       'bank_name': bankName,
@@ -579,16 +950,32 @@ class ClientLead extends Equatable {
       'gender': gender?.name,
       'mother_name': motherName,
       'marital_status': maritalStatus?.name,
-      'aadhaar_last_4': aadhaarLast4,
       'political_exposed': politicalExposed,
       'trading_experience': tradingExperience?.name,
       'annual_income': annualIncome?.name,
       'source_of_income': sourceOfIncome?.name,
       'education': education?.name,
+      // NEW: Contract Note Field
+      'contract_note_mode': contractNoteMode,
+      // Nomination JSON
+      'nomination_status': nominationStatus?.name,
+      'dp_statement_display': dpStatementDisplay?.name,
+      'total_nominees': totalNominees,
+      'total_nomination_percentage': totalNominationPercentage,
+      // Segment Selection JSON - UPDATED WITH NEW FIELDS
+      'dp_type': dpType?.name,
+      'dp_tariff': dpTariff,
+      'selected_segments': selectedSegments,
+      'derivative_segments_selected': derivativeSegmentsSelected,
+      'sebi_mtf_selected': sebiMtfSelected,
+      'sebi_mtf_rate': sebiMtfRate,
+      'ai_recommended_brokerage': aiRecommendedBrokerage,
+      'selected_brokerage': selectedBrokerage,
+      'income_proof_required': incomeProofRequired,
     };
   }
 
-  /// Create from JSON (database response)
+  /// Create from JSON (database response) - UPDATED WITH NEW FIELDS
   factory ClientLead.fromJson(Map<String, dynamic> json) {
     return ClientLead(
       id: json['id'] as String,
@@ -620,8 +1007,23 @@ class ClientLead extends Equatable {
       basicDetailsCompletedAt: json['basic_details_completed_at'] != null
           ? DateTime.parse(json['basic_details_completed_at'] as String)
           : null,
+      nominationCompletedAt: json['nomination_completed_at'] != null
+          ? DateTime.parse(json['nomination_completed_at'] as String)
+          : null,
+      nomineesRegisteredAt: json['nominees_registered_at'] != null
+          ? DateTime.parse(json['nominees_registered_at'] as String)
+          : null,
+      segmentSelectedAt: json['segment_selected_at'] != null
+          ? DateTime.parse(json['segment_selected_at'] as String)
+          : null,
+      previewCompletedAt: json['preview_completed_at'] != null
+          ? DateTime.parse(json['preview_completed_at'] as String)
+          : null,
       documentsUploadedAt: json['documents_uploaded_at'] != null
           ? DateTime.parse(json['documents_uploaded_at'] as String)
+          : null,
+      clientPreviewAt: json['client_preview_at'] != null // NEW PARSING
+          ? DateTime.parse(json['client_preview_at'] as String)
           : null,
       esignCompletedAt: json['esign_completed_at'] != null
           ? DateTime.parse(json['esign_completed_at'] as String)
@@ -635,6 +1037,9 @@ class ClientLead extends Equatable {
       cvlKraMode: json['cvl_kra_mode'] != null
           ? CvlKraMode.fromString(json['cvl_kra_mode'] as String)
           : null,
+      // NEW: Address Fields Parsing
+      cvlKraAddress: json['cvl_kra_address'] as String?,
+      digilockerAddress: json['digilocker_address'] as String?,
       bankAccountNumber: json['bank_account_number'] as String?,
       ifscCode: json['ifsc_code'] as String?,
       bankName: json['bank_name'] as String?,
@@ -657,7 +1062,6 @@ class ClientLead extends Equatable {
       maritalStatus: json['marital_status'] != null
           ? MaritalStatus.fromString(json['marital_status'] as String)
           : null,
-      aadhaarLast4: json['aadhaar_last_4'] as String?,
       politicalExposed: json['political_exposed'] as bool?,
       tradingExperience: json['trading_experience'] != null
           ? TradingExperience.fromString(json['trading_experience'].toString())
@@ -671,6 +1075,33 @@ class ClientLead extends Equatable {
       education: json['education'] != null
           ? Education.fromString(json['education'].toString())
           : null,
+      // NEW: Contract Note Field Parsing
+      contractNoteMode: json['contract_note_mode'] as String?,
+      // Nomination from JSON
+      nominationStatus: json['nomination_status'] != null
+          ? NominationStatus.fromString(json['nomination_status'] as String)
+          : null,
+      dpStatementDisplay: json['dp_statement_display'] != null
+          ? DpStatementDisplay.fromString(
+              json['dp_statement_display'] as String)
+          : null,
+      totalNominees: json['total_nominees'] as int?,
+      totalNominationPercentage:
+          (json['total_nomination_percentage'] as num?)?.toDouble(),
+      // Segment Selection from JSON - UPDATED WITH NEW FIELDS
+      dpType: json['dp_type'] != null
+          ? DpType.fromString(json['dp_type'] as String)
+          : null,
+      dpTariff: json['dp_tariff'] as String?,
+      selectedSegments: json['selected_segments'] != null
+          ? List<String>.from(json['selected_segments'])
+          : null,
+      derivativeSegmentsSelected: json['derivative_segments_selected'] as bool?,
+      sebiMtfSelected: json['sebi_mtf_selected'] as bool?,
+      sebiMtfRate: (json['sebi_mtf_rate'] as num?)?.toDouble(),
+      aiRecommendedBrokerage: json['ai_recommended_brokerage'] as String?,
+      selectedBrokerage: json['selected_brokerage'] as String?,
+      incomeProofRequired: json['income_proof_required'] as bool?,
     );
   }
 
@@ -706,6 +1137,23 @@ class ClientLead extends Equatable {
     return nameParts.join(' ');
   }
 
+  /// Get nomination display text for dashboard
+  String get nominationDisplayText {
+    if (nominationStatus == null) return 'Pending';
+    if (nominationStatus == NominationStatus.optedOut) return 'Opted Out';
+    if (nominationStatus == NominationStatus.optedIn) {
+      if (totalNominees != null && totalNominees! > 0) {
+        return 'Registered ${totalNominees} Nominee${totalNominees! > 1 ? 's' : ''}';
+      }
+      if (dpStatementDisplay == DpStatementDisplay.showNames) {
+        return 'Opted In - Show Names';
+      } else {
+        return 'Opted In - Yes';
+      }
+    }
+    return 'Pending';
+  }
+
   /// Check if lead is complete
   bool get isComplete {
     return leadStatus == LeadStatus.approved ||
@@ -716,6 +1164,7 @@ class ClientLead extends Equatable {
   bool get isInProgress {
     return leadStatus == LeadStatus.inProgress ||
         leadStatus == LeadStatus.documentsUploaded ||
+        leadStatus == LeadStatus.clientPreview || // NEW
         leadStatus == LeadStatus.esignCompleted;
   }
 
@@ -724,21 +1173,31 @@ class ClientLead extends Equatable {
     return leadStatus == LeadStatus.pending ||
         leadStatus == LeadStatus.emailVerified ||
         leadStatus == LeadStatus.panVerified ||
-        leadStatus == LeadStatus.bankRegistered;
+        leadStatus == LeadStatus.bankRegistered ||
+        leadStatus == LeadStatus.basicDetailsCompleted ||
+        leadStatus == LeadStatus.nominationCompleted ||
+        leadStatus == LeadStatus.nomineesRegistered;
   }
 
-  /// Get completion percentage based on completed stages
+  /// Get completion percentage based on completed stages - UPDATED WITH CLIENT PREVIEW
   double get completionPercentage {
     double percentage = 0.0;
+    final stageCount =
+        13.0; // Updated for 13 stages total (added clientPreview)
 
-    if (leadCreatedAt != null) percentage += 12.5;
-    if (emailRegisteredAt != null) percentage += 12.5;
-    if (panRegisteredAt != null) percentage += 12.5;
-    if (bankRegisteredAt != null) percentage += 12.5;
-    if (basicDetailsCompletedAt != null) percentage += 12.5;
-    if (documentsUploadedAt != null) percentage += 12.5;
-    if (esignCompletedAt != null) percentage += 12.5;
-    if (convertedAt != null) percentage += 12.5;
+    if (leadCreatedAt != null) percentage += (100.0 / stageCount);
+    if (emailRegisteredAt != null) percentage += (100.0 / stageCount);
+    if (panRegisteredAt != null) percentage += (100.0 / stageCount);
+    if (bankRegisteredAt != null) percentage += (100.0 / stageCount);
+    if (basicDetailsCompletedAt != null) percentage += (100.0 / stageCount);
+    if (nominationCompletedAt != null) percentage += (100.0 / stageCount);
+    if (nomineesRegisteredAt != null) percentage += (100.0 / stageCount);
+    if (segmentSelectedAt != null) percentage += (100.0 / stageCount);
+    if (previewCompletedAt != null) percentage += (100.0 / stageCount);
+    if (documentsUploadedAt != null) percentage += (100.0 / stageCount);
+    if (clientPreviewAt != null) percentage += (100.0 / stageCount); // NEW
+    if (esignCompletedAt != null) percentage += (100.0 / stageCount);
+    if (convertedAt != null) percentage += (100.0 / stageCount);
 
     return percentage;
   }
@@ -763,11 +1222,18 @@ class ClientLead extends Equatable {
         panRegisteredAt,
         bankRegisteredAt,
         basicDetailsCompletedAt,
+        nominationCompletedAt,
+        nomineesRegisteredAt,
+        segmentSelectedAt,
+        previewCompletedAt,
         documentsUploadedAt,
+        clientPreviewAt, // NEW PROP
         esignCompletedAt,
         approvedAt,
         convertedAt,
         cvlKraMode,
+        cvlKraAddress, // NEW PROP
+        digilockerAddress, // NEW PROP
         bankAccountNumber,
         ifscCode,
         bankName,
@@ -780,16 +1246,29 @@ class ClientLead extends Equatable {
         gender,
         motherName,
         maritalStatus,
-        aadhaarLast4,
         politicalExposed,
         tradingExperience,
         annualIncome,
         sourceOfIncome,
         education,
+        contractNoteMode, // NEW PROP
+        nominationStatus,
+        dpStatementDisplay,
+        totalNominees,
+        totalNominationPercentage,
+        dpType,
+        dpTariff,
+        selectedSegments,
+        derivativeSegmentsSelected,
+        sebiMtfSelected,
+        sebiMtfRate,
+        aiRecommendedBrokerage,
+        selectedBrokerage,
+        incomeProofRequired,
       ];
 
   @override
   String toString() {
-    return 'ClientLead{id: $id, mobile: $mobileNumber, status: ${leadStatus.displayName}, stage: $stageDescription, cvl: ${cvlKraMode?.shortDisplay ?? "N/A"}, bank: ${bankAccountNumber != null ? "Registered" : "Not Registered"}, basicDetails: ${basicDetailsCompletedAt != null ? "Completed" : "Pending"}}';
+    return 'ClientLead{id: $id, mobile: $mobileNumber, status: ${leadStatus.displayName}, stage: $stageDescription, segments: ${segmentsDisplayText}, dp: ${dpTypeDisplayText}, tariff: ${dpTariffDisplayText}, mtf: ${sebiMtfRateDisplayText}, brokerage: ${selectedBrokerage ?? "Not selected"}, contractNote: ${contractNoteMode ?? "Electronic"}}';
   }
 }

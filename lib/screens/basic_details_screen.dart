@@ -1,4 +1,4 @@
-// lib/screens/basic_details_screen.dart - FIXED NAVIGATION TO NOMINATION
+// lib/screens/basic_details_screen.dart - UPDATED: Aadhaar field removed
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,8 +8,9 @@ import '../blocs/basic_details/basic_details_state.dart';
 import '../models/client_lead_model.dart';
 import '../models/relationship_type.dart';
 import '../config/app_theme.dart';
+import 'nomination_screen.dart'; // ADDED: Import nomination screen
 
-/// Basic Details Screen - Fixed Navigation to Nomination
+/// Basic Details Screen - Updated without Aadhaar field
 class BasicDetailsScreen extends StatelessWidget {
   final ClientLead clientLead;
   final String mobileNumber;
@@ -111,7 +112,7 @@ class _BasicDetailsViewState extends State<_BasicDetailsView> {
     );
   }
 
-  /// Navigate to Nomination Screen or Dashboard
+  /// Navigate to Nomination Screen - FIXED: Proper navigation
   void _navigateToNomination(BuildContext context, ClientLead updatedLead) {
     // Show success message first
     showDialog(
@@ -157,21 +158,19 @@ class _BasicDetailsViewState extends State<_BasicDetailsView> {
               onPressed: () {
                 Navigator.of(context).pop(); // Close dialog
 
-                // TEMPORARY: Go back to dashboard until nomination screen is ready
-                // Replace this with navigation to nomination screen when available
-                Navigator.of(context).popUntil((route) => route.isFirst);
-
-                // TODO: Replace above line with nomination navigation:
-                // Navigator.of(context).pushReplacement(
-                //   MaterialPageRoute(
-                //     builder: (context) => NominationScreen(
-                //       clientLead: updatedLead,
-                //       mobileNumber: updatedLead.mobileNumber,
-                //       relationshipType: updatedLead.relationshipType,
-                //       email: updatedLead.emailAddress ?? '',
-                //     ),
-                //   ),
-                // );
+                // FIXED: Navigate to nomination screen
+                print(
+                    '🎯 Navigating to nomination screen with updated lead: ${updatedLead.id}');
+                Navigator.of(context).pushReplacement(
+                  MaterialPageRoute(
+                    builder: (context) => NominationScreen(
+                      clientLead: updatedLead,
+                      mobileNumber: updatedLead.mobileNumber,
+                      relationshipType: updatedLead.relationshipType,
+                      email: updatedLead.emailAddress ?? '',
+                    ),
+                  ),
+                );
               },
               child: const Text('Continue'),
             ),
@@ -607,59 +606,7 @@ class _BasicDetailsFormState extends State<_BasicDetailsForm> {
             ),
             const SizedBox(height: 16),
 
-            // Aadhaar Last 4 Digits - FIXED: Green border when valid
-            TextFormField(
-              initialValue: widget.state.aadhaarLast4 ?? '',
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(4),
-              ],
-              decoration: InputDecoration(
-                labelText: 'Aadhaar Last 4 Digits *',
-                hintText: 'Enter last 4 digits of Aadhaar',
-                prefixIcon: const Icon(Icons.credit_card),
-                errorText: widget.state.aadhaarLast4Error,
-                // SIMPLE GREEN BORDER: Show green when 4 digits and no error
-                border: (widget.state.aadhaarLast4?.length == 4 &&
-                        widget.state.aadhaarLast4Error == null)
-                    ? OutlineInputBorder(
-                        borderSide:
-                            BorderSide(color: AppTheme.successGreen, width: 2),
-                      )
-                    : null,
-                enabledBorder: (widget.state.aadhaarLast4?.length == 4 &&
-                        widget.state.aadhaarLast4Error == null)
-                    ? OutlineInputBorder(
-                        borderSide:
-                            BorderSide(color: AppTheme.successGreen, width: 2),
-                      )
-                    : null,
-                focusedBorder: (widget.state.aadhaarLast4?.length == 4 &&
-                        widget.state.aadhaarLast4Error == null)
-                    ? OutlineInputBorder(
-                        borderSide:
-                            BorderSide(color: AppTheme.successGreen, width: 2),
-                      )
-                    : OutlineInputBorder(
-                        borderSide:
-                            BorderSide(color: AppTheme.primaryBlue, width: 2),
-                      ),
-              ),
-              onChanged: (value) {
-                context.read<BasicDetailsCubit>().updateAadhaarLast4(value);
-              },
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Aadhaar last 4 digits are required';
-                }
-                if (value.length != 4) {
-                  return 'Please enter exactly 4 digits';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
+            // REMOVED: Aadhaar Last 4 Digits field completely removed
 
             // Political Exposed - With popup
             Container(

@@ -1,4 +1,4 @@
-// lib/blocs/basic_details/basic_details_state.dart - Basic Details State Definitions
+// lib/blocs/basic_details/basic_details_state.dart - UPDATED: Aadhaar field removed
 
 import 'package:equatable/equatable.dart';
 import '../../models/client_lead_model.dart';
@@ -18,7 +18,7 @@ class BasicDetailsInitial extends BasicDetailsState {}
 /// Loading state
 class BasicDetailsLoading extends BasicDetailsState {}
 
-/// Ready state with form data
+/// Ready state with form data - UPDATED: No Aadhaar fields
 class BasicDetailsReady extends BasicDetailsState {
   final String mobileNumber;
   final RelationshipType relationshipType;
@@ -33,20 +33,18 @@ class BasicDetailsReady extends BasicDetailsState {
   final String lastName;
   final Gender gender;
 
-  // Mandatory user input fields
+  // Mandatory user input fields - REMOVED: aadhaarLast4
   final String? motherName;
   final MaritalStatus? maritalStatus;
-  final String? aadhaarLast4;
   final bool politicalExposed;
   final TradingExperience? tradingExperience;
   final AnnualIncome? annualIncome;
   final SourceOfIncome? sourceOfIncome;
   final Education? education;
 
-  // Form validation
+  // Form validation - REMOVED: aadhaarLast4Error
   final String? motherNameError;
   final String? maritalStatusError;
-  final String? aadhaarLast4Error;
   final String? tradingExperienceError;
   final String? annualIncomeError;
   final String? sourceOfIncomeError;
@@ -68,7 +66,6 @@ class BasicDetailsReady extends BasicDetailsState {
     required this.gender,
     this.motherName,
     this.maritalStatus,
-    this.aadhaarLast4,
     this.politicalExposed = false,
     this.tradingExperience,
     this.annualIncome,
@@ -76,7 +73,6 @@ class BasicDetailsReady extends BasicDetailsState {
     this.education,
     this.motherNameError,
     this.maritalStatusError,
-    this.aadhaarLast4Error,
     this.tradingExperienceError,
     this.annualIncomeError,
     this.sourceOfIncomeError,
@@ -94,23 +90,20 @@ class BasicDetailsReady extends BasicDetailsState {
     return '+91 $mobileNumber';
   }
 
-  /// Check if all mandatory fields are filled
+  /// Check if all mandatory fields are filled - UPDATED: No Aadhaar requirement
   bool get canSubmit {
     return motherName != null &&
         motherName!.trim().isNotEmpty &&
         maritalStatus != null &&
-        aadhaarLast4 != null &&
-        aadhaarLast4!.length == 4 &&
         tradingExperience != null &&
         annualIncome != null &&
         sourceOfIncome != null &&
         education != null &&
         !isSubmitting &&
-        motherNameError == null &&
-        aadhaarLast4Error == null;
+        motherNameError == null;
   }
 
-  /// Copy with method for state updates
+  /// Copy with method for state updates - UPDATED: No Aadhaar fields
   BasicDetailsReady copyWith({
     String? mobileNumber,
     RelationshipType? relationshipType,
@@ -124,7 +117,6 @@ class BasicDetailsReady extends BasicDetailsState {
     Gender? gender,
     String? motherName,
     MaritalStatus? maritalStatus,
-    String? aadhaarLast4,
     bool? politicalExposed,
     TradingExperience? tradingExperience,
     AnnualIncome? annualIncome,
@@ -132,7 +124,6 @@ class BasicDetailsReady extends BasicDetailsState {
     Education? education,
     String? motherNameError,
     String? maritalStatusError,
-    String? aadhaarLast4Error,
     String? tradingExperienceError,
     String? annualIncomeError,
     String? sourceOfIncomeError,
@@ -154,7 +145,6 @@ class BasicDetailsReady extends BasicDetailsState {
       gender: gender ?? this.gender,
       motherName: motherName ?? this.motherName,
       maritalStatus: maritalStatus ?? this.maritalStatus,
-      aadhaarLast4: aadhaarLast4 ?? this.aadhaarLast4,
       politicalExposed: politicalExposed ?? this.politicalExposed,
       tradingExperience: tradingExperience ?? this.tradingExperience,
       annualIncome: annualIncome ?? this.annualIncome,
@@ -162,7 +152,6 @@ class BasicDetailsReady extends BasicDetailsState {
       education: education ?? this.education,
       motherNameError: motherNameError ?? this.motherNameError,
       maritalStatusError: maritalStatusError ?? this.maritalStatusError,
-      aadhaarLast4Error: aadhaarLast4Error ?? this.aadhaarLast4Error,
       tradingExperienceError:
           tradingExperienceError ?? this.tradingExperienceError,
       annualIncomeError: annualIncomeError ?? this.annualIncomeError,
@@ -188,7 +177,6 @@ class BasicDetailsReady extends BasicDetailsState {
         gender,
         motherName,
         maritalStatus,
-        aadhaarLast4,
         politicalExposed,
         tradingExperience,
         annualIncome,
@@ -196,7 +184,6 @@ class BasicDetailsReady extends BasicDetailsState {
         education,
         motherNameError,
         maritalStatusError,
-        aadhaarLast4Error,
         tradingExperienceError,
         annualIncomeError,
         sourceOfIncomeError,

@@ -30,6 +30,12 @@ dependencies:
   intl: ^0.18.1
   uuid: ^4.1.0
   
+  # Platform Integration
+  url_launcher: ^6.2.1
+  
+  # Security & Encryption
+  crypto: ^3.0.3
+  
 dev_dependencies:
   flutter_test:
     sdk: flutter

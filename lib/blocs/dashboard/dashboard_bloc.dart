@@ -1,7 +1,6 @@
 // lib/blocs/dashboard/dashboard_bloc.dart - FIXED IMPORTS
 
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:equatable/equatable.dart';
 import '../../models/client_lead_model.dart';
 import '../../models/relationship_type.dart';
 import '../../models/lead_summary.dart';

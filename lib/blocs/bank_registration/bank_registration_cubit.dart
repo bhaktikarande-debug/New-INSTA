@@ -306,10 +306,9 @@ class BankRegistrationCubit extends Cubit<BankRegistrationState> {
         'ifsc_code': currentState.validatedIfscCode!,
         'bank_name': currentState.ifscDetails!.bankName,
         'settlement_frequency':
-            currentState.selectedSettlementFrequency.name ??
-                SettlementFrequency.quarterly.name,
+            currentState.selectedSettlementFrequency.name,
         'penny_drop_status':
-            currentState.pennyDropStatus.name ?? PennyDropStatus.success.name,
+            currentState.pennyDropStatus.name,
         'penny_drop_attempts': currentState.pennyDropAttempts,
         'bank_registered_at': now.toIso8601String(),
         'updated_at': now.toIso8601String(),
@@ -332,10 +331,9 @@ class BankRegistrationCubit extends Cubit<BankRegistrationState> {
         ifscCode: currentState.validatedIfscCode!,
         bankName: currentState.ifscDetails!.bankName,
         branchName: currentState.ifscDetails!.branchName,
-        settlementFrequency: currentState.selectedSettlementFrequency ??
-            SettlementFrequency.quarterly,
+        settlementFrequency: currentState.selectedSettlementFrequency,
         pennyDropStatus:
-            currentState.pennyDropStatus ?? PennyDropStatus.success,
+            currentState.pennyDropStatus,
         pennyDropAttempts: currentState.pennyDropAttempts,
         pennyDropMessage: currentState.pennyDropMessage,
       );
@@ -346,10 +344,9 @@ class BankRegistrationCubit extends Cubit<BankRegistrationState> {
         bankAccountNumber: currentState.validatedAccountNumber!,
         ifscCode: currentState.validatedIfscCode!,
         bankName: currentState.ifscDetails!.bankName,
-        settlementFrequency: currentState.selectedSettlementFrequency ??
-            SettlementFrequency.quarterly,
+        settlementFrequency: currentState.selectedSettlementFrequency,
         pennyDropStatus:
-            currentState.pennyDropStatus ?? PennyDropStatus.success,
+            currentState.pennyDropStatus,
         pennyDropAttempts: currentState.pennyDropAttempts,
       );
 

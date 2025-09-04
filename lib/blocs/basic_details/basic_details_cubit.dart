@@ -1,13 +1,12 @@
-// lib/blocs/basic_details/basic_details_cubit.dart - SIMPLE WORKING VERSION
+// lib/blocs/basic_details/basic_details_cubit.dart - UPDATED: Aadhaar field removed
 
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:equatable/equatable.dart';
 import '../../models/client_lead_model.dart';
 import '../../models/relationship_type.dart';
 import '../../services/supabase_service.dart';
 import 'basic_details_state.dart';
 
-/// Basic Details Cubit - Simple Working Version
+/// Basic Details Cubit - Updated without Aadhaar field
 class BasicDetailsCubit extends Cubit<BasicDetailsState> {
   final SupabaseService _supabaseService = SupabaseService();
 
@@ -121,30 +120,6 @@ class BasicDetailsCubit extends Cubit<BasicDetailsState> {
     }
   }
 
-  /// Update Aadhaar last 4 digits - ULTRA SIMPLE
-  void updateAadhaarLast4(String aadhaarLast4) {
-    final currentState = state;
-    if (currentState is BasicDetailsReady) {
-      // ULTRA SIMPLE: Only show error if less than 4 digits AND user finished typing
-      String? error;
-      if (aadhaarLast4.length == 4) {
-        // Exactly 4 digits: NO ERROR
-        error = null;
-      } else if (aadhaarLast4.isEmpty) {
-        // Empty: Show error
-        error = 'Aadhaar last 4 digits are required';
-      } else {
-        // 1-3 digits: No error yet (let user finish typing)
-        error = null;
-      }
-
-      emit(currentState.copyWith(
-        aadhaarLast4: aadhaarLast4,
-        aadhaarLast4Error: error,
-      ));
-    }
-  }
-
   /// Update political exposed status
   void updatePoliticalExposed(bool politicalExposed) {
     final currentState = state;
@@ -199,7 +174,7 @@ class BasicDetailsCubit extends Cubit<BasicDetailsState> {
     }
   }
 
-  /// Submit basic details form
+  /// Submit basic details form - UPDATED: No Aadhaar required
   Future<void> submitBasicDetails() async {
     final currentState = state;
     if (currentState is! BasicDetailsReady) return;
@@ -216,7 +191,6 @@ class BasicDetailsCubit extends Cubit<BasicDetailsState> {
         gender: currentState.gender,
         motherName: currentState.motherName!,
         maritalStatus: currentState.maritalStatus!,
-        aadhaarLast4: currentState.aadhaarLast4!,
         politicalExposed: currentState.politicalExposed,
         tradingExperience: currentState.tradingExperience!,
         annualIncome: currentState.annualIncome!,
@@ -240,7 +214,6 @@ class BasicDetailsCubit extends Cubit<BasicDetailsState> {
       emit(currentState.copyWith(
         motherNameError: null,
         maritalStatusError: null,
-        aadhaarLast4Error: null,
         tradingExperienceError: null,
         annualIncomeError: null,
         sourceOfIncomeError: null,

@@ -1,10 +1,11 @@
-// lib/services/supabase_service.dart - FIXED WITH ENUM CONVERSION
+// lib/services/supabase_service.dart - UPDATED WITH DP TARIFF AND SEBI MTF SUPPORT
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/client_lead_model.dart';
 import '../models/relationship_type.dart';
+import '../models/nominee_model.dart';
 
-/// Supabase Service - Handles all database operations with stage timestamps and basic details
+/// Supabase Service - Handles all database operations with DP tariff and SEBI MTF support
 class SupabaseService {
   final SupabaseClient _supabase = Supabase.instance.client;
 
@@ -280,7 +281,7 @@ class SupabaseService {
   }
 
   // =================
-  // PAN OPERATIONS WITH STAGE TRACKING AND CVL KRA MODE
+  // PAN OPERATIONS WITH STAGE TRACKING AND CVL KRA MODE - FIXED DATE FORMAT
   // =================
 
   /// Check if PAN already exists in the system
@@ -314,7 +315,7 @@ class SupabaseService {
     }
   }
 
-  /// Update lead with PAN details and CVL KRA mode
+  /// Update lead with PAN details and CVL KRA mode - FIXED DATE FORMAT
   Future<ClientLead> updateLeadWithPanAndCvlMode(
     String leadId,
     String panNumber,
@@ -323,13 +324,45 @@ class SupabaseService {
     String? cvlKraMode,
   ) async {
     try {
+      print('💾 SupabaseService: Saving PAN details to database...');
+      print('   PAN: $panNumber');
+      print('   Name: $fullName');
+      print('   DOB: $dateOfBirth');
+      print('   CVL Mode: $cvlKraMode');
+
+      // FIXED: Handle date format conversion from DD/MM/YYYY to YYYY-MM-DD if needed
+      String formattedDateOfBirth = dateOfBirth;
+      try {
+        // Check if date is in DD/MM/YYYY format and convert to YYYY-MM-DD
+        if (dateOfBirth.contains('/')) {
+          final parts = dateOfBirth.split('/');
+          if (parts.length == 3) {
+            final day = parts[0].padLeft(2, '0');
+            final month = parts[1].padLeft(2, '0');
+            final year = parts[2];
+            formattedDateOfBirth = '$year-$month-$day';
+            print(
+                '📅 Date format converted: $dateOfBirth → $formattedDateOfBirth');
+          }
+        }
+        // If already in YYYY-MM-DD format, keep as is
+        else if (dateOfBirth.contains('-')) {
+          formattedDateOfBirth = dateOfBirth;
+          print('📅 Date already in correct format: $formattedDateOfBirth');
+        }
+      } catch (e) {
+        print('⚠️ Date format conversion error: $e');
+        // Keep original format if conversion fails
+      }
+
       final now = DateTime.now();
       final response = await _supabase
           .from('client_leads')
           .update({
             'pan_number': panNumber,
             'full_name': fullName,
-            'date_of_birth': dateOfBirth,
+            'date_of_birth':
+                formattedDateOfBirth, // FIXED: Use converted date format
             'lead_status': 'panVerified',
             'cvl_kra_mode': cvlKraMode,
             'updated_at': now.toIso8601String(),
@@ -343,8 +376,11 @@ class SupabaseService {
         throw Exception('Failed to update lead');
       }
 
+      print(
+          '✅ SupabaseService: PAN details saved successfully with CVL mode: $cvlKraMode');
       return ClientLead.fromJson(response as Map<String, dynamic>);
     } catch (e) {
+      print('❌ SupabaseService: Failed to update lead with PAN details: $e');
       throw Exception(
           'Failed to update lead with PAN details: ${e.toString()}');
     }
@@ -371,10 +407,17 @@ class SupabaseService {
   }
 
   // =================
-  // BASIC DETAILS OPERATIONS - FIXED WITH ENUM CONVERSION
+  // BASIC DETAILS OPERATIONS
   // =================
 
   /// Update client lead with basic details and mark as basic details completed
+  // lib/services/supabase_service.dart - UPDATED: Basic details method without Aadhaar
+
+  // =================
+  // BASIC DETAILS OPERATIONS - UPDATED: No Aadhaar field
+  // =================
+
+  /// Update client lead with basic details and mark as basic details completed - UPDATED: No Aadhaar
   Future<ClientLead> updateClientLeadWithBasicDetails(
     String leadId, {
     required String firstName,
@@ -383,7 +426,6 @@ class SupabaseService {
     required Gender gender,
     required String motherName,
     required MaritalStatus maritalStatus,
-    required String aadhaarLast4,
     required bool politicalExposed,
     required TradingExperience tradingExperience,
     required AnnualIncome annualIncome,
@@ -404,7 +446,7 @@ class SupabaseService {
       print(
           '   Education: ${education.name} → ${_convertEducationToDb(education)}');
 
-      // FIXED: Convert enum values to numeric values (database columns are NUMERIC type)
+      // UPDATED: Convert enum values to numeric values (no Aadhaar field)
       final response = await _supabase
           .from('client_leads')
           .update({
@@ -414,9 +456,8 @@ class SupabaseService {
             'gender': gender.name,
             'mother_name': motherName,
             'marital_status': maritalStatus.name,
-            'aadhaar_last_4': aadhaarLast4,
             'political_exposed': politicalExposed,
-            // FIXED: Convert enums to numbers since database columns are NUMERIC
+            // UPDATED: Convert enums to numbers since database columns are NUMERIC (no Aadhaar)
             'trading_experience':
                 _convertTradingExperienceToDb(tradingExperience),
             'annual_income': _convertAnnualIncomeToDb(annualIncome),
@@ -434,12 +475,317 @@ class SupabaseService {
         throw Exception('Failed to update lead with basic details');
       }
 
-      print('✅ SupabaseService: Database update successful');
+      print('✅ SupabaseService: Database update successful (without Aadhaar)');
       return ClientLead.fromJson(response as Map<String, dynamic>);
     } catch (e) {
       print('❌ SupabaseService: Database error: $e');
       throw Exception(
           'Failed to update lead with basic details: ${e.toString()}');
+    }
+  }
+  // =================
+  // NOMINATION OPERATIONS
+  // =================
+
+  /// Update client lead with nomination details and mark as nomination completed
+  Future<ClientLead> updateClientLeadWithNomination(
+    String leadId, {
+    required NominationStatus nominationStatus,
+    DpStatementDisplay? dpStatementDisplay,
+  }) async {
+    try {
+      final now = DateTime.now();
+
+      print('💾 SupabaseService: Updating nomination details...');
+      print('   Nomination Status: ${nominationStatus.name}');
+      print('   DP Statement Display: ${dpStatementDisplay?.name ?? "null"}');
+
+      final response = await _supabase
+          .from('client_leads')
+          .update({
+            'nomination_status': nominationStatus.name,
+            'dp_statement_display': dpStatementDisplay?.name,
+            'lead_status': 'nominationCompleted',
+            'updated_at': now.toIso8601String(),
+            'nomination_completed_at': now.toIso8601String(),
+          })
+          .eq('id', leadId)
+          .select()
+          .single();
+
+      if (response == null) {
+        throw Exception('Failed to update lead with nomination');
+      }
+
+      print('✅ SupabaseService: Nomination update successful');
+      return ClientLead.fromJson(response as Map<String, dynamic>);
+    } catch (e) {
+      print('❌ SupabaseService: Nomination error: $e');
+      throw Exception('Failed to update lead with nomination: ${e.toString()}');
+    }
+  }
+
+  // =================
+  // SEGMENT SELECTION OPERATIONS - UPDATED WITH DP TARIFF AND SEBI MTF
+  // =================
+
+  /// Update client lead with segment selection details and mark as segment selected - UPDATED
+  Future<ClientLead> updateClientLeadWithSegments(
+    String leadId, {
+    required DpType dpType,
+    String? dpTariff, // NEW
+    required List<String> selectedSegments,
+    required bool derivativeSegmentsSelected,
+    bool? sebiMtfSelected, // NEW
+    double? sebiMtfRate, // NEW
+    String? aiRecommendedBrokerage,
+    String? selectedBrokerage,
+    required bool incomeProofRequired,
+  }) async {
+    try {
+      final now = DateTime.now();
+
+      print('💾 SupabaseService: Updating segment selection...');
+      print('   DP Type: ${dpType.name}');
+      print('   DP Tariff: ${dpTariff ?? "null"}');
+      print('   Segments: $selectedSegments');
+      print('   Derivatives: $derivativeSegmentsSelected');
+      print('   SEBI MTF Selected: ${sebiMtfSelected ?? false}');
+      print('   SEBI MTF Rate: ${sebiMtfRate ?? "null"}%');
+      print('   AI Brokerage: $aiRecommendedBrokerage');
+      print('   Selected Brokerage: $selectedBrokerage');
+      print('   Income Proof: $incomeProofRequired');
+
+      final response = await _supabase
+          .from('client_leads')
+          .update({
+            'dp_type': dpType.name,
+            'dp_tariff': dpTariff ?? 'T_30', // NEW with default
+            'selected_segments': selectedSegments,
+            'derivative_segments_selected': derivativeSegmentsSelected,
+            'sebi_mtf_selected': sebiMtfSelected ?? false, // NEW
+            'sebi_mtf_rate': sebiMtfRate, // NEW
+            'ai_recommended_brokerage': aiRecommendedBrokerage,
+            'selected_brokerage': selectedBrokerage,
+            'income_proof_required': incomeProofRequired,
+            'lead_status': 'segmentSelected',
+            'updated_at': now.toIso8601String(),
+            'segment_selected_at': now.toIso8601String(),
+          })
+          .eq('id', leadId)
+          .select()
+          .single();
+
+      if (response == null) {
+        throw Exception('Failed to update lead with segments');
+      }
+
+      print('✅ SupabaseService: Segment selection update successful');
+      return ClientLead.fromJson(response as Map<String, dynamic>);
+    } catch (e) {
+      print('❌ SupabaseService: Segment selection error: $e');
+      throw Exception('Failed to update lead with segments: ${e.toString()}');
+    }
+  }
+
+  /// Get segment selection data for lead - UPDATED
+  Future<Map<String, dynamic>?> getSegmentSelectionForLead(
+      String leadId) async {
+    try {
+      final response = await _supabase
+          .from('client_leads')
+          .select(
+              'dp_type, dp_tariff, selected_segments, derivative_segments_selected, sebi_mtf_selected, sebi_mtf_rate, ai_recommended_brokerage, selected_brokerage, income_proof_required')
+          .eq('id', leadId)
+          .single();
+
+      return response;
+    } catch (e) {
+      print('Error getting segment selection for lead $leadId: $e');
+      return null;
+    }
+  }
+
+  // =================
+  // NOMINEE OPERATIONS
+  // =================
+
+  /// Save nominees to database
+  Future<List<Nominee>> saveNominees(
+      String clientLeadId, List<Nominee> nominees) async {
+    try {
+      print('💾 SupabaseService: Saving ${nominees.length} nominees...');
+
+      // First, delete any existing nominees for this lead
+      await _supabase
+          .from('nominees')
+          .delete()
+          .eq('client_lead_id', clientLeadId);
+
+      final savedNominees = <Nominee>[];
+
+      // Save each nominee
+      for (final nominee in nominees) {
+        print('   Saving nominee ${nominee.nomineeOrder}: ${nominee.fullName}');
+
+        final nomineeJson = nominee.toJson();
+
+        final response = await _supabase
+            .from('nominees')
+            .insert(nomineeJson)
+            .select()
+            .single();
+
+        savedNominees.add(Nominee.fromJson(response));
+      }
+
+      // Update client lead with nominee summary
+      final totalNominees = savedNominees.length;
+      final totalSharePercentage = savedNominees.fold(
+          0.0, (sum, nominee) => sum + nominee.sharePercentage);
+
+      await _supabase.from('client_leads').update({
+        'total_nominees': totalNominees,
+        'total_nomination_percentage': totalSharePercentage,
+        'updated_at': DateTime.now().toIso8601String(),
+      }).eq('id', clientLeadId);
+
+      print('✅ SupabaseService: Successfully saved $totalNominees nominees');
+      return savedNominees;
+    } catch (e) {
+      print('❌ SupabaseService: Failed to save nominees: $e');
+      throw Exception('Failed to save nominees: ${e.toString()}');
+    }
+  }
+
+  /// Get nominees for a client lead
+  Future<List<Nominee>> getNomineesForLead(String clientLeadId) async {
+    try {
+      final response = await _supabase
+          .from('nominees')
+          .select()
+          .eq('client_lead_id', clientLeadId)
+          .order('nominee_order', ascending: true);
+
+      return response.map<Nominee>((json) => Nominee.fromJson(json)).toList();
+    } catch (e) {
+      print('Error getting nominees for lead $clientLeadId: $e');
+      return [];
+    }
+  }
+
+  /// Update nominees registered status - FIXED TO AVOID ENUM CONVERSION ISSUES
+  Future<ClientLead> markNomineesRegistered(
+      String leadId, List<Nominee> nominees) async {
+    try {
+      final now = DateTime.now();
+      final totalNominees = nominees.length;
+      final totalSharePercentage =
+          nominees.fold(0.0, (sum, nominee) => sum + nominee.sharePercentage);
+
+      print('💾 SupabaseService: Marking nominees registered...');
+      print('   Lead ID: $leadId');
+      print('   Total Nominees: $totalNominees');
+      print('   Total Share: ${totalSharePercentage}%');
+
+      // FIXED: Only update fields that won't cause enum conversion issues
+      final response = await _supabase
+          .from('client_leads')
+          .update({
+            'lead_status': 'nomineesRegistered',
+            'total_nominees': totalNominees,
+            'total_nomination_percentage': totalSharePercentage,
+            'nominees_registered_at': now.toIso8601String(),
+            'updated_at': now.toIso8601String(),
+            // REMOVED: Don't update enum fields that might cause conversion issues
+          })
+          .eq('id', leadId)
+          .select()
+          .single();
+
+      if (response == null) {
+        throw Exception('Failed to mark nominees registered');
+      }
+
+      print('✅ SupabaseService: Nominees registered successfully');
+      return ClientLead.fromJson(response as Map<String, dynamic>);
+    } catch (e) {
+      print('❌ SupabaseService: Failed to mark nominees registered: $e');
+      throw Exception('Failed to mark nominees registered: ${e.toString()}');
+    }
+  }
+
+  /// Delete nominee
+  Future<void> deleteNominee(String nomineeId) async {
+    try {
+      await _supabase.from('nominees').delete().eq('id', nomineeId);
+    } catch (e) {
+      throw Exception('Failed to delete nominee: ${e.toString()}');
+    }
+  }
+
+  /// Update nominee
+  Future<Nominee> updateNominee(Nominee nominee) async {
+    try {
+      final response = await _supabase
+          .from('nominees')
+          .update(nominee.toJson())
+          .eq('id', nominee.id)
+          .select()
+          .single();
+
+      return Nominee.fromJson(response);
+    } catch (e) {
+      throw Exception('Failed to update nominee: ${e.toString()}');
+    }
+  }
+
+  /// Simple status update without enum conversion issues - BACKUP METHOD
+  Future<ClientLead> updateLeadStatusSimple(String leadId, String status,
+      {int? totalNominees, double? totalNominationPercentage}) async {
+    try {
+      final now = DateTime.now();
+
+      final updateData = <String, dynamic>{
+        'lead_status': status,
+        'updated_at': now.toIso8601String(),
+      };
+
+      // Add nominee-specific fields if provided
+      if (totalNominees != null) {
+        updateData['total_nominees'] = totalNominees;
+      }
+      if (totalNominationPercentage != null) {
+        updateData['total_nomination_percentage'] = totalNominationPercentage;
+      }
+
+      // Add timestamp for specific statuses
+      if (status == 'nomineesRegistered') {
+        updateData['nominees_registered_at'] = now.toIso8601String();
+      } else if (status == 'segmentSelected') {
+        updateData['segment_selected_at'] = now.toIso8601String();
+      } else if (status == 'previewCompleted') {
+        updateData['preview_completed_at'] = now.toIso8601String();
+      }
+
+      print('💾 SupabaseService: Simple status update to: $status');
+
+      final response = await _supabase
+          .from('client_leads')
+          .update(updateData)
+          .eq('id', leadId)
+          .select()
+          .single();
+
+      if (response == null) {
+        throw Exception('Failed to update lead status');
+      }
+
+      print('✅ SupabaseService: Status updated successfully to: $status');
+      return ClientLead.fromJson(response as Map<String, dynamic>);
+    } catch (e) {
+      print('❌ SupabaseService: Failed to update status: $e');
+      throw Exception('Failed to update lead status: ${e.toString()}');
     }
   }
 
@@ -582,7 +928,7 @@ class SupabaseService {
   }
 
   // =================
-  // DASHBOARD OPERATIONS
+  // DASHBOARD OPERATIONS - ENHANCED WITH SEGMENT SELECTION
   // =================
 
   /// Get dashboard statistics with stage timestamp analytics
@@ -601,12 +947,16 @@ class SupabaseService {
         'stage_completion_times': <String, List<Duration>>{},
       };
 
-      // Calculate stage completion analytics
+      // Calculate stage completion analytics - ENHANCED WITH SEGMENT SELECTION
       final stageCompletionTimes = <String, List<Duration>>{
         'email_registration': [],
         'pan_verification': [],
         'bank_registration': [],
         'basic_details': [],
+        'nomination': [],
+        'nominee_registration': [],
+        'segment_selection': [], // NEW
+        'preview_completion': [], // NEW
         'documents_upload': [],
         'esign_completion': [],
         'approval': [],
@@ -630,7 +980,7 @@ class SupabaseService {
         final statusCounts = stats['status_distribution'] as Map<String, int>;
         statusCounts[leadStatus] = (statusCounts[leadStatus] ?? 0) + 1;
 
-        // Calculate stage completion times
+        // Calculate stage completion times - ENHANCED WITH SEGMENT SELECTION
         if (lead.leadCreatedAt != null && lead.emailRegisteredAt != null) {
           final emailDuration =
               lead.emailRegisteredAt!.difference(lead.leadCreatedAt!);
@@ -657,9 +1007,38 @@ class SupabaseService {
         }
 
         if (lead.basicDetailsCompletedAt != null &&
-            lead.documentsUploadedAt != null) {
-          final docsDuration = lead.documentsUploadedAt!
+            lead.nominationCompletedAt != null) {
+          final nominationDuration = lead.nominationCompletedAt!
               .difference(lead.basicDetailsCompletedAt!);
+          stageCompletionTimes['nomination']!.add(nominationDuration);
+        }
+
+        if (lead.nominationCompletedAt != null &&
+            lead.nomineesRegisteredAt != null) {
+          final nomineesDuration = lead.nomineesRegisteredAt!
+              .difference(lead.nominationCompletedAt!);
+          stageCompletionTimes['nominee_registration']!.add(nomineesDuration);
+        }
+
+        // NEW: Segment selection timing
+        if (lead.nomineesRegisteredAt != null &&
+            lead.segmentSelectedAt != null) {
+          final segmentDuration =
+              lead.segmentSelectedAt!.difference(lead.nomineesRegisteredAt!);
+          stageCompletionTimes['segment_selection']!.add(segmentDuration);
+        }
+
+        // NEW: Preview completion timing
+        if (lead.segmentSelectedAt != null && lead.previewCompletedAt != null) {
+          final previewDuration =
+              lead.previewCompletedAt!.difference(lead.segmentSelectedAt!);
+          stageCompletionTimes['preview_completion']!.add(previewDuration);
+        }
+
+        if (lead.previewCompletedAt != null &&
+            lead.documentsUploadedAt != null) {
+          final docsDuration =
+              lead.documentsUploadedAt!.difference(lead.previewCompletedAt!);
           stageCompletionTimes['documents_upload']!.add(docsDuration);
         }
 
@@ -701,10 +1080,10 @@ class SupabaseService {
   }
 
   // =================
-  // ANALYTICS METHODS
+  // ANALYTICS METHODS - ENHANCED
   // =================
 
-  /// Get average stage completion times
+  /// Get average stage completion times - ENHANCED WITH SEGMENT SELECTION
   Future<Map<String, Duration>> getAverageStageCompletionTimes() async {
     try {
       final stats = await getDashboardStats();
@@ -728,7 +1107,7 @@ class SupabaseService {
     }
   }
 
-  /// Get leads by stage completion status
+  /// Get leads by stage completion status - ENHANCED WITH SEGMENT SELECTION
   Future<Map<String, List<ClientLead>>> getLeadsByStageCompletion() async {
     try {
       final allLeads = await getAllClientLeads();
@@ -738,6 +1117,10 @@ class SupabaseService {
         'pan_completed': [],
         'bank_completed': [],
         'basic_details_completed': [],
+        'nomination_completed': [],
+        'nominees_registered': [],
+        'segment_selected': [], // NEW
+        'preview_completed': [], // NEW
         'documents_completed': [],
         'esign_completed': [],
         'approved': [],
@@ -753,6 +1136,14 @@ class SupabaseService {
           stageGroups['esign_completed']!.add(lead);
         } else if (lead.documentsUploadedAt != null) {
           stageGroups['documents_completed']!.add(lead);
+        } else if (lead.previewCompletedAt != null) {
+          stageGroups['preview_completed']!.add(lead);
+        } else if (lead.segmentSelectedAt != null) {
+          stageGroups['segment_selected']!.add(lead);
+        } else if (lead.nomineesRegisteredAt != null) {
+          stageGroups['nominees_registered']!.add(lead);
+        } else if (lead.nominationCompletedAt != null) {
+          stageGroups['nomination_completed']!.add(lead);
         } else if (lead.basicDetailsCompletedAt != null) {
           stageGroups['basic_details_completed']!.add(lead);
         } else if (lead.bankRegisteredAt != null) {
