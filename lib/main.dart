@@ -1,33 +1,79 @@
-// lib/main.dart
+// lib/main.dart - FIXED WITH AUTHENTICATION REACTIVE ROUTER
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'screens/enhanced_rm_dashboard_screen.dart';
+import 'blocs/user_authentication/user_authentication_cubit.dart';
+import 'blocs/dashboard/dashboard_bloc.dart';
+import 'blocs/early_segment_selection/early_segment_selection_cubit.dart';
 import 'config/app_theme.dart';
+import 'config/app_router.dart';
+import 'config/supabase_config.dart';
+import 'services/enhanced_supabase_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize Supabase - YOUR REAL CREDENTIALS
+  // Initialize Supabase
   await Supabase.initialize(
-    url: 'https://zhochqkfphvvvvgiffzl.supabase.co',
-    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpob2NocWtmcGh2dnZ2Z2lmZnpsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTMwODQ3ODAsImV4cCI6MjA2ODY2MDc4MH0.nythnJlWDsJ2WTHWs9ySKBOMuDD5FuStaD_BXeLkcwE',
+    url: SupabaseConfig.supabaseUrl,
+    anonKey: SupabaseConfig.supabaseAnonKey,
   );
 
-  runApp(const MyApp());
+  runApp(const InstaKycApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+/// Custom ChangeNotifier that listens to UserAuthenticationCubit
+/// and notifies GoRouter when authentication state changes
+class AuthenticationChangeNotifier extends ChangeNotifier {
+  final UserAuthenticationCubit _authCubit;
+  
+  AuthenticationChangeNotifier(this._authCubit) {
+    _authCubit.stream.listen((state) {
+      print('🔔 AuthenticationChangeNotifier: State changed to ${state.runtimeType}');
+      notifyListeners(); // This tells GoRouter to re-evaluate routes
+    });
+  }
+}
+
+class InstaKycApp extends StatelessWidget {
+  const InstaKycApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Insta KYC Prototype',
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      home: const EnhancedRMDashboardScreen(),
-      debugShowCheckedModeBanner: false,
+    // Create the authentication cubit
+    final authCubit = UserAuthenticationCubit(
+      supabaseService: EnhancedSupabaseService(),
+    );
+    
+    // Create the change notifier that watches auth state
+    final authChangeNotifier = AuthenticationChangeNotifier(authCubit);
+
+    return MultiBlocProvider(
+      providers: [
+        // User Authentication (Global) - using the same instance
+        BlocProvider<UserAuthenticationCubit>.value(
+          value: authCubit,
+        ),
+        
+        // Dashboard (Global)
+        BlocProvider<DashboardBloc>(
+          create: (context) => DashboardBloc(
+            supabaseService: EnhancedSupabaseService(),
+          ),
+        ),
+
+        // Early Segment Selection (Global for reuse across screens)
+        BlocProvider<EarlySegmentSelectionCubit>(
+          create: (context) => EarlySegmentSelectionCubit(),
+        ),
+      ],
+      child: MaterialApp.router(
+        title: 'Insta KYC',
+        theme: AppTheme.lightTheme,
+        routerConfig: AppRouter.createReactiveRouter(authChangeNotifier), // FIXED: Use reactive router
+        debugShowCheckedModeBanner: false,
+      ),
     );
   }
 }

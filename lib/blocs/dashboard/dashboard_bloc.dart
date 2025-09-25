@@ -1,47 +1,135 @@
-// lib/blocs/dashboard/dashboard_bloc.dart - FIXED IMPORTS
+// lib/blocs/dashboard/dashboard_bloc.dart - FIXED IMPORT CONFLICTS
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:equatable/equatable.dart';
 import '../../models/client_lead_model.dart';
 import '../../models/relationship_type.dart';
-import '../../models/lead_summary.dart';
-import '../../services/supabase_service.dart';
-import 'dashboard_state.dart';
+import '../../models/lead_summary.dart' as lead_models; // ALIAS to avoid conflict
+import '../../services/enhanced_supabase_service.dart';
+import 'dashboard_state.dart'; // This has our DashboardData
+import '../../models/user_model.dart' as app_user;
+import 'dart:html' as html;
+import 'dart:convert';
 
-/// Dashboard BLoC - Manages dashboard state and operations
+/// Dashboard BLoC - Compatible with existing code structure
 class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
-  final SupabaseService _supabaseService = SupabaseService();
+  final EnhancedSupabaseService _supabaseService;
+  app_user.User? _currentUser;
 
-  DashboardBloc() : super(DashboardLoading()) {
+  // Constructor accepts supabaseService parameter
+  DashboardBloc({required EnhancedSupabaseService supabaseService})
+      : _supabaseService = supabaseService,
+        super(DashboardLoading()) {
+    // Handle existing events from dashboard_state.dart
     on<DashboardLoadRequested>(_onLoadRequested);
     on<DashboardRefreshRequested>(_onRefreshRequested);
     on<DashboardSearchChanged>(_onSearchChanged);
     on<DashboardFilterByStatus>(_onFilterByStatus);
     on<DashboardFilterByRelationship>(_onFilterByRelationship);
     on<DashboardClearFilters>(_onClearFilters);
+    
+    // Handle new events for user authentication
+    on<DashboardInitialized>(_onInitialized);
+    on<DashboardReset>(_onReset);
+    on<DashboardNewClientTapped>(_onNewClientTapped);
   }
 
-  /// Handle load requested event
-  Future<void> _onLoadRequested(
-    DashboardLoadRequested event,
+  /// Initialize dashboard with user context
+  Future<void> _onInitialized(
+    DashboardInitialized event,
     Emitter<DashboardState> emit,
   ) async {
     try {
+      print('🏠 DashboardBloc: Initializing dashboard for user: ${event.user.fullName} (${event.user.employeeCode})');
+      
+      _currentUser = event.user;
+      
+      // DEBUG: Check browser storage directly
+      debugBrowserStorage();
+      
       emit(DashboardLoading());
 
-      final leads = await _supabaseService.getAllClientLeads();
-      final dashboardData = DashboardData.fromLeads(leads);
+      // Debug: Check service data before loading
+      _supabaseService.debugPrintMockData();
+      
+      // Get leads for the specific user
+      final leads = await _supabaseService.getClientLeadsForUser(event.user.id);
+      
+      print('✅ DashboardBloc: Loaded ${leads.length} leads for user');
+      
+      // Debug current user details
+      print('🔍 DASHBOARD DEBUG: Current user details...');
+      print('   User ID: "${event.user.id}"');
+      print('   User Name: "${event.user.fullName}"');
+      print('   Employee Code: "${event.user.employeeCode}"');
+      print('   All Leads Count: ${leads.length}');
+      
+      // FIXED: Use DashboardData from dashboard_state.dart (no conflict)
+      final dashboardData = DashboardData.fromLeadsWithUser(leads, event.user);
+      
+      print('   Filtered Leads Count: ${dashboardData.filteredLeads.length}');
 
       emit(DashboardLoaded(dashboardData));
     } catch (e) {
+      print('❌ DashboardBloc: Error initializing dashboard: $e');
       emit(DashboardError(message: 'Failed to load dashboard: ${e.toString()}'));
     }
   }
 
-  /// Handle refresh requested event
+  /// Handle reset event
+  void _onReset(
+    DashboardReset event,
+    Emitter<DashboardState> emit,
+  ) {
+    print('🔄 DashboardBloc: Reset requested');
+    _currentUser = null;
+    emit(DashboardLoading());
+  }
+
+  /// Handle load requested event - USER-SPECIFIC
+  Future<void> _onLoadRequested(
+    DashboardLoadRequested event,
+    Emitter<DashboardState> emit,
+  ) async {
+    if (_currentUser == null) {
+      print('❌ DashboardBloc: No current user set');
+      emit(DashboardError(message: 'No user context available'));
+      return;
+    }
+
+    try {
+      print('📊 DashboardBloc: Loading leads for user: ${_currentUser!.id}');
+      
+      // DEBUG: Check browser storage
+      debugBrowserStorage();
+      
+      emit(DashboardLoading());
+
+      // Get leads for the current user only
+      final leads = await _supabaseService.getClientLeadsForUser(_currentUser!.id);
+      
+      print('✅ DashboardBloc: Loaded ${leads.length} leads for user ${_currentUser!.id}');
+      
+      // FIXED: Use DashboardData from dashboard_state.dart (no conflict)
+      final dashboardData = DashboardData.fromLeadsWithUser(leads, _currentUser!);
+
+      emit(DashboardLoaded(dashboardData));
+    } catch (e) {
+      print('❌ DashboardBloc: Error loading leads: $e');
+      emit(DashboardError(message: 'Failed to load dashboard: ${e.toString()}'));
+    }
+  }
+
+  /// Handle refresh requested event - USER-SPECIFIC
   Future<void> _onRefreshRequested(
     DashboardRefreshRequested event,
     Emitter<DashboardState> emit,
   ) async {
+    if (_currentUser == null) {
+      print('❌ DashboardBloc: No current user set for refresh');
+      return;
+    }
+
     try {
       // Show refreshing state if we have existing data
       final currentState = state;
@@ -49,8 +137,17 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
         emit(DashboardRefreshing(currentState.data));
       }
 
-      final leads = await _supabaseService.getAllClientLeads();
-      final dashboardData = DashboardData.fromLeads(leads);
+      print('🔄 DashboardBloc: Refreshing leads for user: ${_currentUser!.id}');
+      
+      // Debug service data
+      print('🔍 DASHBOARD DEBUG: Calling debugPrintMockData()...');
+      _supabaseService.debugPrintMockData();
+      debugBrowserStorage();
+
+      final leads = await _supabaseService.getClientLeadsForUser(_currentUser!.id);
+      
+      // FIXED: Use DashboardData from dashboard_state.dart (no conflict)
+      final dashboardData = DashboardData.fromLeadsWithUser(leads, _currentUser!);
 
       emit(DashboardLoaded(dashboardData));
     } catch (e) {
@@ -143,6 +240,16 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     }
   }
 
+  /// Handle new client button tapped
+  void _onNewClientTapped(
+    DashboardNewClientTapped event,
+    Emitter<DashboardState> emit,
+  ) {
+    print('➕ DashboardBloc: New client button tapped');
+    // The navigation will be handled by the UI layer
+    // This event is mainly for logging and potential future logic
+  }
+
   /// Filter leads based on search query and filters
   List<ClientLead> _filterLeads(
     List<ClientLead> leads, {
@@ -179,4 +286,48 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
 
     return filteredLeads;
   }
+
+  /// DEBUG: Direct browser storage check
+  void debugBrowserStorage() {
+    print('🔍 DIRECT BROWSER STORAGE CHECK:');
+    try {
+      // Check if we're in a web environment
+      print('   Running in web environment');
+      
+      // Try to access localStorage directly
+      var storage = html.window.localStorage;
+      print('   localStorage available: ${storage != null}');
+      
+      // Check for our specific data
+      var leadsData = storage['insta_kyc_leads'];
+      if (leadsData != null && leadsData.isNotEmpty) {
+        var decoded = jsonDecode(leadsData);
+        print('   Raw leads in storage: ${decoded.length}');
+        for (var lead in decoded) {
+          print('   Lead: UserID=${lead['user_id']}, Mobile=${lead['mobile_number']}, Status=${lead['lead_status']}');
+        }
+      } else {
+        print('   No leads found in localStorage');
+      }
+      
+      // Check if users are stored
+      var usersData = storage['insta_kyc_users'];
+      if (usersData != null && usersData.isNotEmpty) {
+        var decodedUsers = jsonDecode(usersData);
+        print('   Users in storage: ${decodedUsers.length}');
+      } else {
+        print('   No users found in localStorage');
+      }
+      
+      // Check initialization flag
+      var initFlag = storage['insta_kyc_initialized'];
+      print('   Initialization flag: $initFlag');
+      
+    } catch (e) {
+      print('   Error accessing browser storage: $e');
+    }
+  }
+
+  /// Get current user
+  app_user.User? get currentUser => _currentUser;
 }

@@ -70,7 +70,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
 
   void _checkPreviewStatus() {
     // Check if preview is already completed
-    final currentStatus = widget.clientLead.leadStatus?.name ?? '';
+    final currentStatus = widget.clientLead.leadStatus.name ?? '';
     _isPreviewAlreadyCompleted = currentStatus == 'previewCompleted' ||
         currentStatus == 'clientLinkGenerated' ||
         currentStatus == 'mobileVerified' ||

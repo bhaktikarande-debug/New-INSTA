@@ -1,7 +1,11 @@
-// lib/blocs/dashboard/dashboard_state.dart - FIXED WITHOUT DASHBOARDDATA CONFLICT
+// lib/blocs/dashboard/dashboard_state.dart - FIXED USER CONSTRUCTOR
 
 import 'package:equatable/equatable.dart';
-import '../../models/lead_summary.dart';
+import '../../models/lead_summary.dart'
+    as lead_models; // ALIAS to avoid conflict
+import '../../models/client_lead_model.dart';
+import '../../models/relationship_type.dart';
+import '../../models/user_model.dart' as app_user;
 
 /// Base Dashboard State
 abstract class DashboardState extends Equatable {
@@ -44,6 +48,120 @@ class DashboardRefreshing extends DashboardState {
   List<Object> get props => [data];
 }
 
+/// Dashboard Data Container - COMPLETE IMPLEMENTATION
+class DashboardData extends Equatable {
+  final app_user.User currentUser;
+  final List<ClientLead> allLeads;
+  final List<ClientLead> filteredLeads;
+  final String searchQuery;
+  final LeadStatus? selectedStatusFilter;
+  final RelationshipType? selectedRelationshipFilter;
+  final lead_models.LeadSummary summary;
+
+  const DashboardData({
+    required this.currentUser,
+    required this.allLeads,
+    required this.filteredLeads,
+    required this.summary,
+    this.searchQuery = '',
+    this.selectedStatusFilter,
+    this.selectedRelationshipFilter,
+  });
+
+  /// Create from leads list with user - FIXED METHOD
+  factory DashboardData.fromLeadsWithUser(
+      List<ClientLead> leads, app_user.User user) {
+    final summary = lead_models.LeadSummary.fromLeads(leads);
+
+    return DashboardData(
+      currentUser: user,
+      allLeads: leads,
+      filteredLeads: leads,
+      summary: summary,
+      searchQuery: '',
+      selectedStatusFilter: null,
+      selectedRelationshipFilter: null,
+    );
+  }
+
+  /// Create from leads list (for backward compatibility)
+  factory DashboardData.fromLeads(List<ClientLead> leads) {
+    // FIXED: Create a default user with ALL required parameters and correct enum values
+    final now = DateTime.now();
+    final defaultUser = app_user.User(
+      id: 'default',
+      employeeCode: 'DEFAULT',
+      fullName: 'Default User',
+      mobileNumber: '0000000000',
+      emailAddress: 'default@example.com',
+      userRole: app_user.UserRole.branchDealer, // Correct enum value
+      businessType: app_user.BusinessType.branch, // Correct enum value
+      branchLocation: app_user.BranchLocation.andheri, // Correct enum value
+      vertical: app_user
+          .Vertical.ebg, // FIXED: Using correct enum value (ebg, not trading)
+      isActive: true,
+      createdAt: now, // FIXED: Added required parameter
+      updatedAt: now, // FIXED: Added required parameter
+      lastLoginAt: null, // Optional parameter
+    );
+
+    return DashboardData.fromLeadsWithUser(leads, defaultUser);
+  }
+
+  /// Copy with new values
+  DashboardData copyWith({
+    app_user.User? currentUser,
+    List<ClientLead>? allLeads,
+    List<ClientLead>? filteredLeads,
+    String? searchQuery,
+    LeadStatus? selectedStatusFilter,
+    RelationshipType? selectedRelationshipFilter,
+    bool clearStatusFilter = false,
+    bool clearRelationshipFilter = false,
+  }) {
+    final updatedLeads = allLeads ?? this.allLeads;
+    final updatedSummary = lead_models.LeadSummary.fromLeads(updatedLeads);
+
+    return DashboardData(
+      currentUser: currentUser ?? this.currentUser,
+      allLeads: updatedLeads,
+      filteredLeads: filteredLeads ?? this.filteredLeads,
+      summary: updatedSummary,
+      searchQuery: searchQuery ?? this.searchQuery,
+      selectedStatusFilter: clearStatusFilter
+          ? null
+          : (selectedStatusFilter ?? this.selectedStatusFilter),
+      selectedRelationshipFilter: clearRelationshipFilter
+          ? null
+          : (selectedRelationshipFilter ?? this.selectedRelationshipFilter),
+    );
+  }
+
+  /// Clear all filters
+  DashboardData clearFilters() {
+    return DashboardData(
+      currentUser: currentUser,
+      allLeads: allLeads,
+      filteredLeads: allLeads, // Reset to all leads
+      summary: summary,
+      searchQuery: '',
+      selectedStatusFilter: null,
+      selectedRelationshipFilter: null,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        currentUser,
+        allLeads,
+        filteredLeads,
+        summary,
+        searchQuery,
+        selectedStatusFilter,
+        selectedRelationshipFilter,
+      ];
+}
+
 /// Dashboard Events
 abstract class DashboardEvent extends Equatable {
   const DashboardEvent();
@@ -52,7 +170,22 @@ abstract class DashboardEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-/// Load dashboard data
+/// Initialize dashboard with user - FIXED CONSTRUCTOR
+class DashboardInitialized extends DashboardEvent {
+  final app_user.User user;
+
+  const DashboardInitialized({required this.user});
+
+  @override
+  List<Object> get props => [user];
+}
+
+/// Reset dashboard - FIXED CONSTRUCTOR
+class DashboardReset extends DashboardEvent {
+  const DashboardReset();
+}
+
+/// Load dashboard data - FIXED CONSTRUCTOR
 class DashboardLoadRequested extends DashboardEvent {
   const DashboardLoadRequested();
 }
@@ -62,7 +195,7 @@ class DashboardRefreshRequested extends DashboardEvent {
   const DashboardRefreshRequested();
 }
 
-/// Search for leads
+/// Search for leads - FIXED CONSTRUCTOR
 class DashboardSearchChanged extends DashboardEvent {
   final String query;
 
@@ -95,4 +228,9 @@ class DashboardFilterByRelationship extends DashboardEvent {
 /// Clear all filters
 class DashboardClearFilters extends DashboardEvent {
   const DashboardClearFilters();
+}
+
+/// New client button tapped - FIXED CONSTRUCTOR
+class DashboardNewClientTapped extends DashboardEvent {
+  const DashboardNewClientTapped();
 }

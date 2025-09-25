@@ -1,4 +1,4 @@
-// lib/models/client_lead_model.dart - ENHANCED WITH CLIENT PREVIEW STAGE + ADDRESS & CONTRACT NOTE
+// lib/models/client_lead_model.dart - ENHANCED WITH USER CONTEXT + CLIENT PREVIEW STAGE + ADDRESS & CONTRACT NOTE + ROLE MAPPING
 
 import 'package:equatable/equatable.dart';
 import 'package:uuid/uuid.dart';
@@ -337,7 +337,7 @@ enum ContractNoteMode {
   }
 }
 
-/// Client Lead Model with Client Preview Support + Address & Contract Note
+/// Client Lead Model with User Context + Client Preview Support + Address & Contract Note + Role Mapping
 class ClientLead extends Equatable {
   final String id;
   final String mobileNumber;
@@ -350,6 +350,26 @@ class ClientLead extends Equatable {
   final String? relationshipManagerId;
   final String? relationshipManagerName;
   final String? notes;
+
+  // User Context Fields (Lead Creator)
+  final String? userId;
+  final String? employeeCode;
+  final String? rmName;
+  final String? rmRole;
+  final String? businessType;
+  final String? branchLocation;
+  final String? vertical;
+
+  // ⭐ NEW: Role Mapping Fields - Lead Team Assignment
+  final String? mappedDealerId;
+  final String? mappedDealerName;
+  final String? mappedDealerEmployeeCode;
+  final String? mappedSalesPersonId;
+  final String? mappedSalesPersonName;
+  final String? mappedSalesPersonEmployeeCode;
+  final String? mappedBranchCode;
+  final String? mappedBranchName;
+  final String? mappingReason;
 
   // Core timestamps
   final DateTime createdAt;
@@ -374,7 +394,7 @@ class ClientLead extends Equatable {
   // CVL KRA Mode
   final CvlKraMode? cvlKraMode;
 
-  // NEW: Address Fields
+  // Address Fields
   final String? cvlKraAddress; // CVL KRA address
   final String? digilockerAddress; // DIGILOCKER address
 
@@ -399,7 +419,7 @@ class ClientLead extends Equatable {
   final SourceOfIncome? sourceOfIncome;
   final Education? education;
 
-  // NEW: Contract Note Field
+  // Contract Note Field
   final String? contractNoteMode; // Electronic/Physical
 
   // Nomination Fields
@@ -431,6 +451,24 @@ class ClientLead extends Equatable {
     this.relationshipManagerId,
     this.relationshipManagerName,
     this.notes,
+    // User Context Fields
+    this.userId,
+    this.employeeCode,
+    this.rmName,
+    this.rmRole,
+    this.businessType,
+    this.branchLocation,
+    this.vertical,
+    // ⭐ NEW: Role Mapping Fields
+    this.mappedDealerId,
+    this.mappedDealerName,
+    this.mappedDealerEmployeeCode,
+    this.mappedSalesPersonId,
+    this.mappedSalesPersonName,
+    this.mappedSalesPersonEmployeeCode,
+    this.mappedBranchCode,
+    this.mappedBranchName,
+    this.mappingReason,
     required this.createdAt,
     required this.updatedAt,
     this.leadCreatedAt,
@@ -483,7 +521,107 @@ class ClientLead extends Equatable {
     this.incomeProofRequired,
   });
 
-  /// Create new client lead with automatic timestamps
+  /// Create new client lead with automatic timestamps and user context + role mapping
+  factory ClientLead.createNewWithUserAndRoleMapping({
+    required String mobileNumber,
+    required RelationshipType relationshipType,
+    String? relationshipManagerId,
+    String? relationshipManagerName,
+    String? notes,
+    // User Context Parameters
+    String? userId,
+    String? employeeCode,
+    String? rmName,
+    String? rmRole,
+    String? businessType,
+    String? branchLocation,
+    String? vertical,
+    // ⭐ NEW: Role Mapping Parameters
+    String? mappedDealerId,
+    String? mappedDealerName,
+    String? mappedDealerEmployeeCode,
+    String? mappedSalesPersonId,
+    String? mappedSalesPersonName,
+    String? mappedSalesPersonEmployeeCode,
+    String? mappedBranchCode,
+    String? mappedBranchName,
+    String? mappingReason,
+  }) {
+    final now = DateTime.now();
+    return ClientLead(
+      id: const Uuid().v4(),
+      mobileNumber: mobileNumber,
+      relationshipType: relationshipType,
+      leadStatus: LeadStatus.pending,
+      relationshipManagerId: relationshipManagerId,
+      relationshipManagerName: relationshipManagerName,
+      notes: notes,
+      // User Context
+      userId: userId,
+      employeeCode: employeeCode,
+      rmName: rmName,
+      rmRole: rmRole,
+      businessType: businessType,
+      branchLocation: branchLocation,
+      vertical: vertical,
+      // ⭐ NEW: Role Mapping
+      mappedDealerId: mappedDealerId,
+      mappedDealerName: mappedDealerName,
+      mappedDealerEmployeeCode: mappedDealerEmployeeCode,
+      mappedSalesPersonId: mappedSalesPersonId,
+      mappedSalesPersonName: mappedSalesPersonName,
+      mappedSalesPersonEmployeeCode: mappedSalesPersonEmployeeCode,
+      mappedBranchCode: mappedBranchCode,
+      mappedBranchName: mappedBranchName,
+      mappingReason: mappingReason,
+      createdAt: now,
+      updatedAt: now,
+      leadCreatedAt: now,
+      contractNoteMode: 'Electronic', // Default to Electronic
+    );
+  }
+
+  /// Create new client lead with automatic timestamps and user context (backward compatibility)
+  factory ClientLead.createNewWithUser({
+    required String mobileNumber,
+    required RelationshipType relationshipType,
+    String? relationshipManagerId,
+    String? relationshipManagerName,
+    String? notes,
+    // User Context Parameters
+    String? userId,
+    String? employeeCode,
+    String? rmName,
+    String? rmRole,
+    String? businessType,
+    String? branchLocation,
+    String? vertical,
+  }) {
+    final now = DateTime.now();
+    return ClientLead(
+      id: const Uuid().v4(),
+      mobileNumber: mobileNumber,
+      relationshipType: relationshipType,
+      leadStatus: LeadStatus.pending,
+      relationshipManagerId: relationshipManagerId,
+      relationshipManagerName: relationshipManagerName,
+      notes: notes,
+      // User Context
+      userId: userId,
+      employeeCode: employeeCode,
+      rmName: rmName,
+      rmRole: rmRole,
+      businessType: businessType,
+      branchLocation: branchLocation,
+      vertical: vertical,
+      createdAt: now,
+      updatedAt: now,
+      leadCreatedAt: now,
+      contractNoteMode: 'Electronic', // Default to Electronic
+    );
+  }
+
+  /// Create new client lead (legacy method for backward compatibility)
   factory ClientLead.createNew({
     required String mobileNumber,
     required RelationshipType relationshipType,
@@ -503,7 +641,7 @@ class ClientLead extends Equatable {
       createdAt: now,
       updatedAt: now,
       leadCreatedAt: now,
-      contractNoteMode: 'Electronic', // NEW: Default to Electronic
+      contractNoteMode: 'Electronic', // Default to Electronic
     );
   }
 
@@ -552,6 +690,84 @@ class ClientLead extends Equatable {
     return 'Updated';
   }
 
+  /// Get user context display
+  String get userContextDisplay {
+    if (rmName == null || branchLocation == null || vertical == null) {
+      return 'User context not available';
+    }
+    return '$rmName | $branchLocation | $vertical';
+  }
+
+  /// ⭐ NEW: Get role mapping display for dashboard
+  String get roleMappingDisplay {
+    if (mappedDealerName == null && mappedSalesPersonName == null) {
+      return 'No team assigned';
+    }
+    
+    final parts = <String>[];
+    if (mappedDealerName != null) {
+      parts.add('D: $mappedDealerName');
+    }
+    if (mappedSalesPersonName != null) {
+      parts.add('S: $mappedSalesPersonName');
+    }
+    
+    return parts.join(' | ');
+  }
+
+  /// ⭐ NEW: Get detailed team assignment display
+  String get teamAssignmentDisplay {
+    if (mappedDealerName == null && mappedSalesPersonName == null) {
+      return 'Team not assigned';
+    }
+    
+    final result = StringBuffer();
+    
+    if (mappedBranchName != null) {
+      result.writeln('Branch: $mappedBranchName');
+    }
+    
+    if (mappedDealerName != null) {
+      result.writeln('Dealer: $mappedDealerName (${mappedDealerEmployeeCode ?? "N/A"})');
+    }
+    
+    if (mappedSalesPersonName != null) {
+      result.writeln('Sales: $mappedSalesPersonName (${mappedSalesPersonEmployeeCode ?? "N/A"})');
+    }
+    
+    return result.toString().trim();
+  }
+
+  /// Get business type display with color
+  String get businessTypeDisplay {
+    if (businessType == null) return 'Not specified';
+    if (businessType == 'branch') return 'Branch';
+    if (businessType == 'franchisee') return 'Franchisee';
+    return businessType!;
+  }
+
+  /// Get role display
+  String get roleDisplay {
+    if (rmRole == null) return 'Not specified';
+    // Convert from enum name to display name
+    switch (rmRole) {
+      case 'branchDealer':
+        return 'Branch Dealer';
+      case 'branchSales':
+        return 'Branch Sales';
+      case 'branchSalesTrader':
+        return 'Branch Sales Trader';
+      case 'franchiseeDealer':
+        return 'Franchisee Dealer';
+      case 'franchiseeSales':
+        return 'Franchisee Sales';
+      case 'franchiseeSalesTrader':
+        return 'Franchisee Sales Trader';
+      default:
+        return rmRole!;
+    }
+  }
+
   /// Get selected segments display text - UPDATED WITH SEBI MTF
   String get segmentsDisplayText {
     if (selectedSegments == null || selectedSegments!.isEmpty) {
@@ -588,7 +804,104 @@ class ClientLead extends Equatable {
     return 'Not applicable';
   }
 
-  /// Copy with method for updating lead - UPDATED WITH NEW FIELDS
+  /// Formatted mobile number with +91 prefix
+  String get formattedMobileNumber {
+    if (mobileNumber.length == 10) {
+      return '+91 ${mobileNumber.substring(0, 5)} ${mobileNumber.substring(5)}';
+    }
+    return '+91 $mobileNumber';
+  }
+
+  /// Formatted bank account number for display - FIXED MISSING GETTER
+  String get formattedBankAccount {
+    if (bankAccountNumber == null || bankAccountNumber!.isEmpty) {
+      return 'Not provided';
+    }
+    if (bankAccountNumber!.length > 4) {
+      final lastFour =
+          bankAccountNumber!.substring(bankAccountNumber!.length - 4);
+      final masked = 'X' * (bankAccountNumber!.length - 4);
+      return '$masked$lastFour';
+    }
+    return bankAccountNumber!;
+  }
+
+  /// Get full name from individual name components
+  String get constructedFullName {
+    final nameParts = <String>[];
+    if (firstName != null && firstName!.isNotEmpty) nameParts.add(firstName!);
+    if (middleName != null && middleName!.isNotEmpty)
+      nameParts.add(middleName!);
+    if (lastName != null && lastName!.isNotEmpty) nameParts.add(lastName!);
+    return nameParts.join(' ');
+  }
+
+  /// Get nomination display text for dashboard
+  String get nominationDisplayText {
+    if (nominationStatus == null) return 'Pending';
+    if (nominationStatus == NominationStatus.optedOut) return 'Opted Out';
+    if (nominationStatus == NominationStatus.optedIn) {
+      if (totalNominees != null && totalNominees! > 0) {
+        return 'Registered ${totalNominees} Nominee${totalNominees! > 1 ? 's' : ''}';
+      }
+      if (dpStatementDisplay == DpStatementDisplay.showNames) {
+        return 'Opted In - Show Names';
+      } else {
+        return 'Opted In - Yes';
+      }
+    }
+    return 'Pending';
+  }
+
+  /// Check if lead is complete
+  bool get isComplete {
+    return leadStatus == LeadStatus.approved ||
+        leadStatus == LeadStatus.converted;
+  }
+
+  /// Check if lead is in progress
+  bool get isInProgress {
+    return leadStatus == LeadStatus.inProgress ||
+        leadStatus == LeadStatus.documentsUploaded ||
+        leadStatus == LeadStatus.clientPreview || // NEW
+        leadStatus == LeadStatus.esignCompleted;
+  }
+
+  /// Check if lead needs action
+  bool get needsAction {
+    return leadStatus == LeadStatus.pending ||
+        leadStatus == LeadStatus.emailVerified ||
+        leadStatus == LeadStatus.panVerified ||
+        leadStatus == LeadStatus.bankRegistered ||
+        leadStatus == LeadStatus.basicDetailsCompleted ||
+        leadStatus == LeadStatus.nominationCompleted ||
+        leadStatus == LeadStatus.nomineesRegistered;
+  }
+
+  /// Get completion percentage based on completed stages - UPDATED WITH CLIENT PREVIEW
+  double get completionPercentage {
+    double percentage = 0.0;
+    final stageCount =
+        13.0; // Updated for 13 stages total (added clientPreview)
+
+    if (leadCreatedAt != null) percentage += (100.0 / stageCount);
+    if (emailRegisteredAt != null) percentage += (100.0 / stageCount);
+    if (panRegisteredAt != null) percentage += (100.0 / stageCount);
+    if (bankRegisteredAt != null) percentage += (100.0 / stageCount);
+    if (basicDetailsCompletedAt != null) percentage += (100.0 / stageCount);
+    if (nominationCompletedAt != null) percentage += (100.0 / stageCount);
+    if (nomineesRegisteredAt != null) percentage += (100.0 / stageCount);
+    if (segmentSelectedAt != null) percentage += (100.0 / stageCount);
+    if (previewCompletedAt != null) percentage += (100.0 / stageCount);
+    if (documentsUploadedAt != null) percentage += (100.0 / stageCount);
+    if (clientPreviewAt != null) percentage += (100.0 / stageCount); // NEW
+    if (esignCompletedAt != null) percentage += (100.0 / stageCount);
+    if (convertedAt != null) percentage += (100.0 / stageCount);
+
+    return percentage;
+  }
+
+  /// Copy with method for updating lead - UPDATED WITH NEW ROLE MAPPING FIELDS
   ClientLead copyWith({
     String? id,
     String? mobileNumber,
@@ -601,6 +914,24 @@ class ClientLead extends Equatable {
     String? relationshipManagerId,
     String? relationshipManagerName,
     String? notes,
+    // User Context Parameters
+    String? userId,
+    String? employeeCode,
+    String? rmName,
+    String? rmRole,
+    String? businessType,
+    String? branchLocation,
+    String? vertical,
+    // ⭐ NEW: Role Mapping Parameters
+    String? mappedDealerId,
+    String? mappedDealerName,
+    String? mappedDealerEmployeeCode,
+    String? mappedSalesPersonId,
+    String? mappedSalesPersonName,
+    String? mappedSalesPersonEmployeeCode,
+    String? mappedBranchCode,
+    String? mappedBranchName,
+    String? mappingReason,
     DateTime? createdAt,
     DateTime? updatedAt,
     DateTime? leadCreatedAt,
@@ -667,6 +998,24 @@ class ClientLead extends Equatable {
       relationshipManagerName:
           relationshipManagerName ?? this.relationshipManagerName,
       notes: notes ?? this.notes,
+      // User Context Fields
+      userId: userId ?? this.userId,
+      employeeCode: employeeCode ?? this.employeeCode,
+      rmName: rmName ?? this.rmName,
+      rmRole: rmRole ?? this.rmRole,
+      businessType: businessType ?? this.businessType,
+      branchLocation: branchLocation ?? this.branchLocation,
+      vertical: vertical ?? this.vertical,
+      // ⭐ NEW: Role Mapping Fields
+      mappedDealerId: mappedDealerId ?? this.mappedDealerId,
+      mappedDealerName: mappedDealerName ?? this.mappedDealerName,
+      mappedDealerEmployeeCode: mappedDealerEmployeeCode ?? this.mappedDealerEmployeeCode,
+      mappedSalesPersonId: mappedSalesPersonId ?? this.mappedSalesPersonId,
+      mappedSalesPersonName: mappedSalesPersonName ?? this.mappedSalesPersonName,
+      mappedSalesPersonEmployeeCode: mappedSalesPersonEmployeeCode ?? this.mappedSalesPersonEmployeeCode,
+      mappedBranchCode: mappedBranchCode ?? this.mappedBranchCode,
+      mappedBranchName: mappedBranchName ?? this.mappedBranchName,
+      mappingReason: mappingReason ?? this.mappingReason,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       leadCreatedAt: leadCreatedAt ?? this.leadCreatedAt,
@@ -726,7 +1075,7 @@ class ClientLead extends Equatable {
     );
   }
 
-  /// Copy with stage timestamp update - UPDATED WITH NEW FIELDS
+  /// Copy with stage timestamp update - UPDATED WITH NEW ROLE MAPPING FIELDS
   ClientLead copyWithStageUpdate({
     required LeadStatus newStatus,
     String? emailAddress,
@@ -903,7 +1252,7 @@ class ClientLead extends Equatable {
     );
   }
 
-  /// Convert to JSON for database storage - UPDATED WITH NEW FIELDS
+  /// Convert to JSON for database storage - UPDATED WITH NEW ROLE MAPPING FIELDS
   Map<String, dynamic> toJson() {
     return {
       'id': id,
@@ -917,6 +1266,24 @@ class ClientLead extends Equatable {
       'relationship_manager_id': relationshipManagerId,
       'relationship_manager_name': relationshipManagerName,
       'notes': notes,
+      // User Context Fields
+      'user_id': userId,
+      'employee_code': employeeCode,
+      'rm_name': rmName,
+      'rm_role': rmRole,
+      'business_type': businessType,
+      'branch_location': branchLocation,
+      'vertical': vertical,
+      // ⭐ NEW: Role Mapping Fields
+      'mapped_dealer_id': mappedDealerId,
+      'mapped_dealer_name': mappedDealerName,
+      'mapped_dealer_employee_code': mappedDealerEmployeeCode,
+      'mapped_sales_person_id': mappedSalesPersonId,
+      'mapped_sales_person_name': mappedSalesPersonName,
+      'mapped_sales_person_employee_code': mappedSalesPersonEmployeeCode,
+      'mapped_branch_code': mappedBranchCode,
+      'mapped_branch_name': mappedBranchName,
+      'mapping_reason': mappingReason,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
       'lead_created_at': leadCreatedAt?.toIso8601String(),
@@ -934,7 +1301,7 @@ class ClientLead extends Equatable {
       'approved_at': approvedAt?.toIso8601String(),
       'converted_at': convertedAt?.toIso8601String(),
       'cvl_kra_mode': cvlKraMode?.name,
-      // NEW: Address Fields
+      // Address Fields
       'cvl_kra_address': cvlKraAddress,
       'digilocker_address': digilockerAddress,
       'bank_account_number': bankAccountNumber,
@@ -955,7 +1322,7 @@ class ClientLead extends Equatable {
       'annual_income': annualIncome?.name,
       'source_of_income': sourceOfIncome?.name,
       'education': education?.name,
-      // NEW: Contract Note Field
+      // Contract Note Field
       'contract_note_mode': contractNoteMode,
       // Nomination JSON
       'nomination_status': nominationStatus?.name,
@@ -975,7 +1342,7 @@ class ClientLead extends Equatable {
     };
   }
 
-  /// Create from JSON (database response) - UPDATED WITH NEW FIELDS
+  /// Create from JSON (database response) - UPDATED WITH NEW ROLE MAPPING FIELDS
   factory ClientLead.fromJson(Map<String, dynamic> json) {
     return ClientLead(
       id: json['id'] as String,
@@ -990,6 +1357,24 @@ class ClientLead extends Equatable {
       relationshipManagerId: json['relationship_manager_id'] as String?,
       relationshipManagerName: json['relationship_manager_name'] as String?,
       notes: json['notes'] as String?,
+      // User Context Fields Parsing
+      userId: json['user_id'] as String?,
+      employeeCode: json['employee_code'] as String?,
+      rmName: json['rm_name'] as String?,
+      rmRole: json['rm_role'] as String?,
+      businessType: json['business_type'] as String?,
+      branchLocation: json['branch_location'] as String?,
+      vertical: json['vertical'] as String?,
+      // ⭐ NEW: Role Mapping Fields Parsing
+      mappedDealerId: json['mapped_dealer_id'] as String?,
+      mappedDealerName: json['mapped_dealer_name'] as String?,
+      mappedDealerEmployeeCode: json['mapped_dealer_employee_code'] as String?,
+      mappedSalesPersonId: json['mapped_sales_person_id'] as String?,
+      mappedSalesPersonName: json['mapped_sales_person_name'] as String?,
+      mappedSalesPersonEmployeeCode: json['mapped_sales_person_employee_code'] as String?,
+      mappedBranchCode: json['mapped_branch_code'] as String?,
+      mappedBranchName: json['mapped_branch_name'] as String?,
+      mappingReason: json['mapping_reason'] as String?,
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
       leadCreatedAt: json['lead_created_at'] != null
@@ -1037,7 +1422,7 @@ class ClientLead extends Equatable {
       cvlKraMode: json['cvl_kra_mode'] != null
           ? CvlKraMode.fromString(json['cvl_kra_mode'] as String)
           : null,
-      // NEW: Address Fields Parsing
+      // Address Fields Parsing
       cvlKraAddress: json['cvl_kra_address'] as String?,
       digilockerAddress: json['digilocker_address'] as String?,
       bankAccountNumber: json['bank_account_number'] as String?,
@@ -1075,7 +1460,7 @@ class ClientLead extends Equatable {
       education: json['education'] != null
           ? Education.fromString(json['education'].toString())
           : null,
-      // NEW: Contract Note Field Parsing
+      // Contract Note Field Parsing
       contractNoteMode: json['contract_note_mode'] as String?,
       // Nomination from JSON
       nominationStatus: json['nomination_status'] != null
@@ -1105,103 +1490,6 @@ class ClientLead extends Equatable {
     );
   }
 
-  /// Formatted mobile number with +91 prefix
-  String get formattedMobileNumber {
-    if (mobileNumber.length == 10) {
-      return '+91 ${mobileNumber.substring(0, 5)} ${mobileNumber.substring(5)}';
-    }
-    return '+91 $mobileNumber';
-  }
-
-  /// Formatted bank account number for display
-  String get formattedBankAccount {
-    if (bankAccountNumber == null || bankAccountNumber!.isEmpty) {
-      return 'Not provided';
-    }
-    if (bankAccountNumber!.length > 4) {
-      final lastFour =
-          bankAccountNumber!.substring(bankAccountNumber!.length - 4);
-      final masked = 'X' * (bankAccountNumber!.length - 4);
-      return '$masked$lastFour';
-    }
-    return bankAccountNumber!;
-  }
-
-  /// Get full name from individual name components
-  String get constructedFullName {
-    final nameParts = <String>[];
-    if (firstName != null && firstName!.isNotEmpty) nameParts.add(firstName!);
-    if (middleName != null && middleName!.isNotEmpty)
-      nameParts.add(middleName!);
-    if (lastName != null && lastName!.isNotEmpty) nameParts.add(lastName!);
-    return nameParts.join(' ');
-  }
-
-  /// Get nomination display text for dashboard
-  String get nominationDisplayText {
-    if (nominationStatus == null) return 'Pending';
-    if (nominationStatus == NominationStatus.optedOut) return 'Opted Out';
-    if (nominationStatus == NominationStatus.optedIn) {
-      if (totalNominees != null && totalNominees! > 0) {
-        return 'Registered ${totalNominees} Nominee${totalNominees! > 1 ? 's' : ''}';
-      }
-      if (dpStatementDisplay == DpStatementDisplay.showNames) {
-        return 'Opted In - Show Names';
-      } else {
-        return 'Opted In - Yes';
-      }
-    }
-    return 'Pending';
-  }
-
-  /// Check if lead is complete
-  bool get isComplete {
-    return leadStatus == LeadStatus.approved ||
-        leadStatus == LeadStatus.converted;
-  }
-
-  /// Check if lead is in progress
-  bool get isInProgress {
-    return leadStatus == LeadStatus.inProgress ||
-        leadStatus == LeadStatus.documentsUploaded ||
-        leadStatus == LeadStatus.clientPreview || // NEW
-        leadStatus == LeadStatus.esignCompleted;
-  }
-
-  /// Check if lead needs action
-  bool get needsAction {
-    return leadStatus == LeadStatus.pending ||
-        leadStatus == LeadStatus.emailVerified ||
-        leadStatus == LeadStatus.panVerified ||
-        leadStatus == LeadStatus.bankRegistered ||
-        leadStatus == LeadStatus.basicDetailsCompleted ||
-        leadStatus == LeadStatus.nominationCompleted ||
-        leadStatus == LeadStatus.nomineesRegistered;
-  }
-
-  /// Get completion percentage based on completed stages - UPDATED WITH CLIENT PREVIEW
-  double get completionPercentage {
-    double percentage = 0.0;
-    final stageCount =
-        13.0; // Updated for 13 stages total (added clientPreview)
-
-    if (leadCreatedAt != null) percentage += (100.0 / stageCount);
-    if (emailRegisteredAt != null) percentage += (100.0 / stageCount);
-    if (panRegisteredAt != null) percentage += (100.0 / stageCount);
-    if (bankRegisteredAt != null) percentage += (100.0 / stageCount);
-    if (basicDetailsCompletedAt != null) percentage += (100.0 / stageCount);
-    if (nominationCompletedAt != null) percentage += (100.0 / stageCount);
-    if (nomineesRegisteredAt != null) percentage += (100.0 / stageCount);
-    if (segmentSelectedAt != null) percentage += (100.0 / stageCount);
-    if (previewCompletedAt != null) percentage += (100.0 / stageCount);
-    if (documentsUploadedAt != null) percentage += (100.0 / stageCount);
-    if (clientPreviewAt != null) percentage += (100.0 / stageCount); // NEW
-    if (esignCompletedAt != null) percentage += (100.0 / stageCount);
-    if (convertedAt != null) percentage += (100.0 / stageCount);
-
-    return percentage;
-  }
-
   @override
   List<Object?> get props => [
         id,
@@ -1215,6 +1503,24 @@ class ClientLead extends Equatable {
         relationshipManagerId,
         relationshipManagerName,
         notes,
+        // User Context Props
+        userId,
+        employeeCode,
+        rmName,
+        rmRole,
+        businessType,
+        branchLocation,
+        vertical,
+        // ⭐ NEW: Role Mapping Props
+        mappedDealerId,
+        mappedDealerName,
+        mappedDealerEmployeeCode,
+        mappedSalesPersonId,
+        mappedSalesPersonName,
+        mappedSalesPersonEmployeeCode,
+        mappedBranchCode,
+        mappedBranchName,
+        mappingReason,
         createdAt,
         updatedAt,
         leadCreatedAt,
@@ -1269,6 +1575,6 @@ class ClientLead extends Equatable {
 
   @override
   String toString() {
-    return 'ClientLead{id: $id, mobile: $mobileNumber, status: ${leadStatus.displayName}, stage: $stageDescription, segments: ${segmentsDisplayText}, dp: ${dpTypeDisplayText}, tariff: ${dpTariffDisplayText}, mtf: ${sebiMtfRateDisplayText}, brokerage: ${selectedBrokerage ?? "Not selected"}, contractNote: ${contractNoteMode ?? "Electronic"}}';
+    return 'ClientLead{id: $id, mobile: $mobileNumber, status: ${leadStatus.displayName}, user: ${rmName ?? "Unknown"}, dealer: ${mappedDealerName ?? "Not assigned"}, sales: ${mappedSalesPersonName ?? "Not assigned"}}';
   }
 }

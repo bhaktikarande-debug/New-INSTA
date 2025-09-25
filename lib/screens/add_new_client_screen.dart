@@ -1,22 +1,29 @@
-// lib/screens/add_new_client_screen.dart - UPDATED WITH ACCOUNT TYPE
+// lib/screens/add_new_client_screen.dart - FIXED FOR ENHANCED SUPABASE SERVICE
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/client_lead_model.dart';
 import '../models/relationship_type.dart';
-import '../services/supabase_service.dart';
+import '../models/role_mapping_model.dart';
+import '../services/enhanced_supabase_service.dart';
 import '../config/app_theme.dart';
 import 'email_registration_screen.dart';
+import '../models/user_model.dart' as app_user;
 
 /// Add New Client Screen - Step 1 in KYC Journey
-///
-/// UPDATED FEATURES:
-/// - Auto-selects "Self" for new mobile numbers
-/// - Smart filtering of available relationships
-/// - Account Type display as "Trading + DP"
-/// - Enhanced UX with clear visual indicators
+/// FIXED FOR ENHANCED SUPABASE SERVICE:
+/// - Uses EnhancedSupabaseService methods
+/// - Handles user context properly
+/// - Works with browser localStorage persistence
 class AddNewClientScreen extends StatefulWidget {
-  const AddNewClientScreen({super.key});
+  final app_user.User currentUser;
+  final RoleMapping? roleMapping;
+
+  const AddNewClientScreen({
+    super.key,
+    required this.currentUser,
+    this.roleMapping,
+  });
 
   @override
   State<AddNewClientScreen> createState() => _AddNewClientScreenState();
@@ -25,7 +32,7 @@ class AddNewClientScreen extends StatefulWidget {
 class _AddNewClientScreenState extends State<AddNewClientScreen> {
   final _formKey = GlobalKey<FormState>();
   final _mobileController = TextEditingController();
-  final _supabaseService = SupabaseService();
+  final _supabaseService = EnhancedSupabaseService();
 
   RelationshipType? _selectedRelationship;
   bool _isLoading = false;
@@ -58,7 +65,15 @@ class _AddNewClientScreenState extends State<AddNewClientScreen> {
             children: [
               _buildHeaderCard(),
               const SizedBox(height: 20),
-              // NEW: Account Type Card
+              // User Context Display
+              _buildUserContextCard(),
+              const SizedBox(height: 20),
+              // Team Assignment Display (if role mapping provided)
+              if (widget.roleMapping != null) ...[
+                _buildTeamAssignmentCard(),
+                const SizedBox(height: 20),
+              ],
+              // Account Type Card
               _buildAccountTypeCard(),
               const SizedBox(height: 24),
               _buildMobileInputCard(),
@@ -116,7 +131,297 @@ class _AddNewClientScreenState extends State<AddNewClientScreen> {
     );
   }
 
-  // NEW: Account Type Card
+  // User Context Display Card
+  Widget _buildUserContextCard() {
+    return Card(
+      elevation: 2,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          gradient: LinearGradient(
+            colors: [
+              AppTheme.primaryBlue.withOpacity(0.1),
+              AppTheme.primaryBlue.withOpacity(0.05),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          border: Border.all(
+            color: AppTheme.primaryBlue.withOpacity(0.3),
+            width: 1.5,
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(20.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryBlue,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(
+                      Icons.person,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Creating Lead As',
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.primaryBlue,
+                                  ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Authenticated user context',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.primaryBlue.withOpacity(0.8),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppTheme.successGreen,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Text(
+                      'Authenticated',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.7),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(
+                  children: [
+                    _buildUserInfoRow(
+                        'Name:', widget.currentUser.fullName, Icons.person),
+                    const SizedBox(height: 8),
+                    _buildUserInfoRow('Employee Code:',
+                        widget.currentUser.employeeCode, Icons.badge),
+                    const SizedBox(height: 8),
+                    _buildUserInfoRow('Role:',
+                        widget.currentUser.userRole.displayName, Icons.work),
+                    const SizedBox(height: 8),
+                    _buildUserInfoRow(
+                        'Branch:',
+                        widget.currentUser.branchLocation.displayName,
+                        Icons.business),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildUserInfoRow(String label, String value, IconData icon) {
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: AppTheme.primaryBlue),
+        const SizedBox(width: 8),
+        SizedBox(
+          width: 100,
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontWeight: FontWeight.w500,
+              fontSize: 13,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Team Assignment Display Card
+  Widget _buildTeamAssignmentCard() {
+    if (widget.roleMapping == null) return const SizedBox.shrink();
+
+    final roleMapping = widget.roleMapping!;
+
+    return Card(
+      elevation: 2,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          gradient: LinearGradient(
+            colors: [
+              AppTheme.successGreen.withOpacity(0.1),
+              AppTheme.successGreen.withOpacity(0.05),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          border: Border.all(
+            color: AppTheme.successGreen.withOpacity(0.3),
+            width: 1.5,
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(20.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppTheme.successGreen,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(
+                      Icons.group,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Lead Team Information',
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.successGreen,
+                                  ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Compliance team assignment complete',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.successGreen.withOpacity(0.8),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppTheme.successGreen,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Text(
+                      'Assigned',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.7),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(
+                  children: [
+                    _buildTeamInfoRow(
+                      'Branch:',
+                      roleMapping.selectedBranch?.displayName ?? 'Not selected',
+                      Icons.business,
+                    ),
+                    const SizedBox(height: 8),
+                    _buildTeamInfoRow(
+                      'Dealer:',
+                      roleMapping.assignedDealerDisplay,
+                      Icons.badge,
+                    ),
+                    const SizedBox(height: 8),
+                    _buildTeamInfoRow(
+                      'Sales:',
+                      roleMapping.assignedSalesPersonDisplay,
+                      Icons.person_outline,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTeamInfoRow(String label, String value, IconData icon) {
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: AppTheme.successGreen),
+        const SizedBox(width: 8),
+        SizedBox(
+          width: 80,
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontWeight: FontWeight.w500,
+              fontSize: 13,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Account Type Card
   Widget _buildAccountTypeCard() {
     return Card(
       elevation: 2,
@@ -537,7 +842,7 @@ class _AddNewClientScreenState extends State<AddNewClientScreen> {
                 ),
               )
             : const Icon(Icons.arrow_forward),
-        label: Text(_isLoading ? 'Validating...' : 'Continue to Email'),
+        label: Text(_isLoading ? 'Creating Lead...' : 'Continue to Email'),
         style: FilledButton.styleFrom(
           padding: const EdgeInsets.symmetric(vertical: 16),
         ),
@@ -576,7 +881,9 @@ class _AddNewClientScreenState extends State<AddNewClientScreen> {
               '  - Dependent Child 1 & 2 (children under care)\n'
               '  - Dependent Parent 1 & 2 (parents under care)\n'
               '• System shows only available relationships for existing mobiles\n'
-              '• All accounts include Trading + Demat services by default',
+              '• All accounts include Trading + Demat services by default\n'
+              '• Leads are saved with your authenticated user context\n'
+              '${widget.roleMapping != null ? '• Lead team assignments are pre-configured for compliance' : ''}',
               style: TextStyle(
                 fontSize: 12,
                 color: Colors.grey[700],
@@ -590,7 +897,7 @@ class _AddNewClientScreenState extends State<AddNewClientScreen> {
   }
 
   // =================
-  // EVENT HANDLERS
+  // EVENT HANDLERS - FIXED FOR ENHANCED SERVICE
   // =================
 
   Future<void> _onMobileNumberChanged(String mobile) async {
@@ -603,9 +910,20 @@ class _AddNewClientScreenState extends State<AddNewClientScreen> {
       });
 
       try {
-        // Get existing relationships for this mobile number
-        final existingRelationships =
-            await _supabaseService.getExistingRelationships(mobile);
+        print('🔍 Checking existing relationships for mobile: $mobile');
+
+        // Get all leads and filter by mobile number to find existing relationships
+        final allLeads =
+            await _supabaseService.getClientLeadsForUser(widget.currentUser.id);
+        final existingLeadsForMobile =
+            allLeads.where((lead) => lead.mobileNumber == mobile).toList();
+
+        final existingRelationships = existingLeadsForMobile
+            .map((lead) => lead.relationshipType)
+            .toList();
+
+        print(
+            '📋 Found ${existingRelationships.length} existing relationships for mobile: $mobile');
 
         setState(() {
           _existingRelationships = existingRelationships;
@@ -618,13 +936,17 @@ class _AddNewClientScreenState extends State<AddNewClientScreen> {
             // NEW MOBILE NUMBER - Auto-select "Self"
             _selectedRelationship = RelationshipType.self;
             _isAutoSelected = true;
+            print('✅ Auto-selected "Self" for new mobile number');
           } else {
             // EXISTING MOBILE NUMBER - No auto-selection, user must choose
             _selectedRelationship = null;
             _isAutoSelected = false;
+            print(
+                '📝 Existing mobile - user must choose from ${_availableRelationships.length} available relationships');
           }
         });
       } catch (e) {
+        print('❌ Error checking existing relationships: $e');
         setState(() {
           _isLoading = false;
           _errorMessage =
@@ -655,6 +977,7 @@ class _AddNewClientScreenState extends State<AddNewClientScreen> {
         .toList();
   }
 
+  /// FIXED: Handle continue with Enhanced Supabase Service
   Future<void> _handleContinue() async {
     if (!_formKey.currentState!.validate() || _selectedRelationship == null) {
       return;
@@ -668,9 +991,19 @@ class _AddNewClientScreenState extends State<AddNewClientScreen> {
     });
 
     try {
+      print('🏗️ Creating lead with user context...');
+      print(
+          '   User: ${widget.currentUser.fullName} (${widget.currentUser.employeeCode})');
+      print('   Role: ${widget.currentUser.userRole.name}');
+      print('   Business: ${widget.currentUser.businessType.name}');
+      print('   Branch: ${widget.currentUser.branchLocation.name}');
+
       // Check if this exact combination already exists (double-check)
-      final exists = await _supabaseService.checkMobileRelationshipExists(
-          mobile, _selectedRelationship!);
+      final allLeads =
+          await _supabaseService.getClientLeadsForUser(widget.currentUser.id);
+      final exists = allLeads.any((lead) =>
+          lead.mobileNumber == mobile &&
+          lead.relationshipType == _selectedRelationship!);
 
       if (exists) {
         setState(() {
@@ -681,19 +1014,29 @@ class _AddNewClientScreenState extends State<AddNewClientScreen> {
         return;
       }
 
-      // Create new client lead
-      final newLead = ClientLead.createNew(
+      // Create new client lead with user context
+      final newLead = ClientLead.createNewWithUser(
         mobileNumber: mobile,
         relationshipType: _selectedRelationship!,
-        relationshipManagerId: 'RM001', // Default RM ID
-        relationshipManagerName: 'Default RM', // Default RM Name
+        relationshipManagerId: widget.currentUser.id,
+        relationshipManagerName: widget.currentUser.fullName,
         notes: _isAutoSelected
             ? 'Created via mobile app - Self auto-selected - Trading + DP'
             : 'Created via mobile app - Trading + DP',
+        // User Context
+        userId: widget.currentUser.id,
+        employeeCode: widget.currentUser.employeeCode,
+        rmName: widget.currentUser.fullName,
+        rmRole: widget.currentUser.userRole.name,
+        businessType: widget.currentUser.businessType.name,
+        branchLocation: widget.currentUser.branchLocation.name,
+        vertical: widget.currentUser.vertical.name,
       );
 
-      // Save to database
+      // Save to database with Enhanced Supabase Service
       final savedLead = await _supabaseService.createClientLead(newLead);
+
+      print('✅ Lead created successfully with ID: ${savedLead.id}');
 
       setState(() {
         _isLoading = false;
@@ -717,6 +1060,7 @@ class _AddNewClientScreenState extends State<AddNewClientScreen> {
         }
       }
     } catch (e) {
+      print('❌ Error creating lead: $e');
       setState(() {
         _isLoading = false;
         _errorMessage = 'Failed to create lead: ${e.toString()}';
